@@ -26,6 +26,8 @@ interface GameState {
   game: Game | null;
   page: ProcessedArticle | null;
   loading: boolean;
+  /** Title of the article being loaded after a click (shown immediately). */
+  pendingTitle: string | null;
   error: string | null;
   /** Transient message (rule violations, warnings). */
   notice: string | null;
@@ -48,17 +50,44 @@ interface GameState {
   noteHidden(): void;
   setNotice(notice: string | null): void;
   reset(): void;
+  /** Continue an unfinished game saved on this device (e.g. after a reload). */
+  resume(saved: Game): Promise<void>;
+  /** Persist elapsed time now (page is being hidden or unloaded). */
+  checkpoint(): void;
 }
 
-const pageCache = new Map<string, ProcessedArticle>();
+const MAX_CACHED_ARTICLES = 60;
+const MAX_PREFETCHES = 3;
 
-async function loadArticle(title: string): Promise<ProcessedArticle> {
-  const hit = pageCache.get(title);
+/** Article loads by requested title (and canonical title once known), shared by clicks and prefetches. */
+const articles = new Map<string, Promise<ProcessedArticle>>();
+let prefetching = 0;
+
+function remember(key: string, p: Promise<ProcessedArticle>) {
+  articles.delete(key);
+  articles.set(key, p);
+  while (articles.size > MAX_CACHED_ARTICLES) articles.delete(articles.keys().next().value!);
+}
+
+function loadArticle(title: string): Promise<ProcessedArticle> {
+  const hit = articles.get(title);
   if (hit) return hit;
-  const article = processArticle(await parsePage(title));
-  pageCache.set(article.title, article);
-  if (pageCache.size > 60) pageCache.delete(pageCache.keys().next().value!);
-  return article;
+  const p = parsePage(title, { urgent: true }).then(processArticle);
+  remember(title, p);
+  p.then(
+    (a) => a.title !== title && remember(a.title, p),
+    () => articles.delete(title),
+  );
+  return p;
+}
+
+/** Starts loading a link the player is about to click (hover intent, touch, focus). */
+export function prefetchArticle(title: string): void {
+  if (articles.has(title) || prefetching >= MAX_PREFETCHES) return;
+  prefetching++;
+  loadArticle(title)
+    .catch(() => undefined) // a failed prefetch is retried by the real click
+    .finally(() => prefetching--);
 }
 
 const freshTelemetry = (): PageTelemetry => ({
@@ -101,7 +130,7 @@ export const useGame = create<GameState>()((set, get) => {
     const activeMs = game.activeMs + dwell;
     const fromRecord = game.pages[page.title];
     if (fromRecord) fromRecord.linkPos = linkPos;
-    set({ loading: true, error: null, notice: null, game: { ...game, activeMs } });
+    set({ loading: true, pendingTitle: toTitle, error: null, notice: null, game: { ...game, activeMs } });
 
     let next: ProcessedArticle;
     try {
@@ -109,6 +138,7 @@ export const useGame = create<GameState>()((set, get) => {
     } catch (err) {
       set({
         loading: false,
+        pendingTitle: null,
         error: `Could not load "${toTitle}": ${err instanceof Error ? err.message : String(err)}`,
         tel: { ...get().tel, shownAt: performance.now() },
       });
@@ -164,7 +194,7 @@ export const useGame = create<GameState>()((set, get) => {
         Object.assign(updated, { status: 'lost', lostReason: 'Out of clicks', endedAt: Date.now() });
       }
     }
-    set({ game: updated, page: next, loading: false, stack, goalIdx, notice, tel: freshTelemetry(), hint: null });
+    set({ game: updated, page: next, loading: false, pendingTitle: null, stack, goalIdx, notice, tel: freshTelemetry(), hint: null });
     window.scrollTo({ top: 0 });
     saveGame(updated);
     refreshHint();
@@ -188,6 +218,7 @@ export const useGame = create<GameState>()((set, get) => {
     game: null,
     page: null,
     loading: false,
+    pendingTitle: null,
     error: null,
     notice: null,
     goalIdx: 0,
@@ -198,6 +229,7 @@ export const useGame = create<GameState>()((set, get) => {
     async start(puzzle, meta) {
       set({ loading: true, error: null, notice: null, game: null, page: null, hint: null });
       try {
+        const firstLoad = loadArticle(puzzle.start); // usually already prefetched by the intro screen
         const canon = await resolveTitles([puzzle.start, puzzle.target, ...puzzle.rules.checkpoints]);
         const fix = (t: string) => {
           const c = canon.get(t);
@@ -209,7 +241,7 @@ export const useGame = create<GameState>()((set, get) => {
           target: fix(puzzle.target),
           rules: { ...puzzle.rules, checkpoints: puzzle.rules.checkpoints.map(fix) },
         };
-        const first = await loadArticle(resolved.start);
+        const first = await firstLoad;
         const record: PageRecord = { title: first.title, revId: first.revId, categories: first.categories, links: first.links };
         const game: Game = {
           id: crypto.randomUUID(),
@@ -231,6 +263,30 @@ export const useGame = create<GameState>()((set, get) => {
       } catch (err) {
         set({ loading: false, error: err instanceof Error ? err.message : String(err) });
       }
+    },
+
+    async resume(saved) {
+      set({ loading: true, error: null, notice: null, game: null, page: null, hint: null });
+      try {
+        const page = await loadArticle(saved.path[saved.path.length - 1]);
+        const stack = [saved.path[0]];
+        for (const m of saved.moves) {
+          if (m.viaBack) stack.pop();
+          else stack.push(m.to);
+        }
+        set({ game: saved, page, loading: false, stack, goalIdx: saved.checkpointsHit, tel: freshTelemetry() });
+        window.scrollTo({ top: 0 });
+        refreshHint();
+      } catch (err) {
+        set({ loading: false, error: err instanceof Error ? err.message : String(err) });
+      }
+    },
+
+    checkpoint() {
+      const state = get();
+      if (state.game?.status !== 'playing') return;
+      // Saved copy only: the in-memory activeMs must not absorb the current page's dwell twice.
+      saveGame({ ...state.game, activeMs: elapsedMs(state) });
     },
 
     async clickLink(index, posPct, linkPos) {
@@ -312,7 +368,7 @@ export const useGame = create<GameState>()((set, get) => {
     },
     reset() {
       hintAbort?.abort();
-      set({ game: null, page: null, loading: false, error: null, notice: null, goalIdx: 0, stack: [], hint: null });
+      set({ game: null, page: null, loading: false, pendingTitle: null, error: null, notice: null, goalIdx: 0, stack: [], hint: null });
     },
   };
 });

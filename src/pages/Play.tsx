@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Icon, type IconName } from '../components/Icon';
+import { DailyScore } from '../components/ScoreCurve';
 import { Link, useBlocker, useLocation, useNavigate, useSearchParams } from 'react-router';
 import { ArticleView, measureLinks } from '../components/ArticleView';
 import { GameHud } from '../components/GameHud';
@@ -9,17 +10,23 @@ import { formatDuration } from '../lib/format';
 import { generateChallengePuzzle, generatePuzzle } from '../lib/puzzles';
 import { CHALLENGES, decodePuzzle, describeRules, seedBoardId, type Difficulty } from '../lib/rules';
 import { getSummaries, type Summary } from '../lib/wiki/api';
-import { useGame, type GameMeta } from '../store/game';
-import type { Puzzle } from '../types';
+import { prefetchArticle, useGame, type GameMeta } from '../store/game';
+import type { Game, Puzzle } from '../types';
 import '../styles/play.css';
 
 interface PlayState {
   puzzle: Puzzle;
   meta: GameMeta;
+  /** Unfinished saved game to continue instead of starting fresh. */
+  resume?: Game;
 }
 
 function isPlayState(x: unknown): x is PlayState {
   return !!x && typeof x === 'object' && 'puzzle' in x && 'meta' in x;
+}
+
+function resumeIdOf(x: unknown): string | null {
+  return !!x && typeof x === 'object' && 'resumeId' in x && typeof x.resumeId === 'string' ? x.resumeId : null;
 }
 
 /** Puzzle source described by the URL (or router state), so "New puzzle" can regenerate it. */
@@ -29,7 +36,7 @@ function useSetup() {
   const [setup, setSetup] = useState<PlayState | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [version, setVersion] = useState(0);
-  const regenerable = !isPlayState(location.state) && !params.get('seed');
+  const regenerable = !isPlayState(location.state) && !resumeIdOf(location.state) && !params.get('seed');
 
   useEffect(() => {
     const ac = new AbortController();
@@ -37,6 +44,13 @@ function useSetup() {
     setError(null);
     (async () => {
       if (isPlayState(location.state)) return location.state;
+      const resumeId = resumeIdOf(location.state);
+      if (resumeId) {
+        const saved = await db.games.get(resumeId);
+        if (!saved || saved.status !== 'playing') throw new Error('That game is already finished.');
+        const meta: GameMeta = { mode: saved.mode, challengeId: saved.challengeId, boardId: saved.boardId };
+        return { puzzle: saved.puzzle, meta, resume: saved } satisfies PlayState;
+      }
       const seed = params.get('seed');
       if (seed) {
         const puzzle = decodePuzzle(seed);
@@ -75,6 +89,7 @@ function Intro({ setup, onStart, onReroll }: { setup: PlayState; onStart: () => 
 
   useEffect(() => {
     const ac = new AbortController();
+    prefetchArticle(puzzle.start); // so Start shows the first article instantly
     getSummaries([puzzle.start, puzzle.target], ac.signal).then(setSummaries).catch(() => {});
     return () => ac.abort();
   }, [puzzle.start, puzzle.target]);
@@ -99,40 +114,45 @@ function Intro({ setup, onStart, onReroll }: { setup: PlayState; onStart: () => 
   };
 
   return (
-    <div className="page-narrow stack">
-      <div className="row">
-        <h1 className="row intro-title">
-          <Icon name={meta.mode === 'daily' ? 'calendar' : challenge ? challenge.icon : meta.mode === 'custom' ? 'wrench' : 'dice'} size={28} />
-          {meta.mode === 'daily' ? 'Daily' : challenge ? challenge.name : meta.mode === 'custom' ? 'Custom puzzle' : 'Standard'}
-        </h1>
-        <div className="spacer" />
-        {onReroll && (
-          <button className="btn" onClick={onReroll} disabled={loading}>
-            <Icon name="dice" size={16} /> New puzzle
-          </button>
+    <div className="page-narrow">
+      <div className="card-dark intro-card stack">
+        <div className="row">
+          <h1 className="row intro-title">
+            <span className="icon-tile lg">
+              <Icon name={meta.mode === 'daily' ? 'calendar' : challenge ? challenge.icon : meta.mode === 'custom' ? 'wrench' : 'dice'} size={26} />
+            </span>
+            {meta.mode === 'daily' ? 'daily' : challenge ? challenge.name.toLowerCase() : meta.mode === 'custom' ? 'custom' : 'standard'}
+          </h1>
+          <div className="spacer" />
+          {onReroll && (
+            <button className="btn btn-ghost-light" onClick={onReroll} disabled={loading}>
+              <Icon name="dice" size={16} /> new pair
+            </button>
+          )}
+        </div>
+        {challenge && <p className="muted intro-blurb">{challenge.blurb}</p>}
+        <div className="intro-pair">
+          {card(puzzle.start, 'Start')}
+          <div className="intro-arrow">
+            <Icon name="arrow-right" size={22} />
+          </div>
+          {card(puzzle.target, 'Target', !puzzle.rules.showTargetSummary)}
+        </div>
+        {puzzle.rules.checkpoints.length > 0 && (
+          <p>
+            <Icon name="flag" size={16} /> Checkpoints, in order: <strong>{puzzle.rules.checkpoints.join(' → ')}</strong>
+          </p>
         )}
-      </div>
-      {challenge && <p className="muted">{challenge.blurb}</p>}
-      <div className="intro-pair">
-        {card(puzzle.start, 'Start')}
-        <div className="intro-arrow">→</div>
-        {card(puzzle.target, 'Target', !puzzle.rules.showTargetSummary)}
-      </div>
-      {puzzle.rules.checkpoints.length > 0 && (
-        <p><Icon name="flag" size={16} /> Checkpoints, in order: <strong>{puzzle.rules.checkpoints.join(' → ')}</strong></p>
-      )}
-      <div className="card">
-        <h3>Rules</h3>
-        <ul>
+        <ul className="intro-rules muted">
           <li>Click links inside the article to reach the target. No search, no typing URLs.</li>
-          {rules.length ? rules.map((r) => <li key={r}>{r}</li>) : <li>Standard rules: Back allowed (counts as a click), find-in-page allowed.</li>}
+          {rules.length ? rules.map((r) => <li key={r}>{r}</li>) : <li>Back allowed (counts as a click), find-in-page allowed.</li>}
           <li>The timer pauses while articles load.</li>
         </ul>
+        {error && <p className="error">{error}</p>}
+        <button className="btn btn-light btn-lg intro-go" onClick={onStart} disabled={loading}>
+          {loading ? <span className="spinner" /> : <Icon name="play" size={16} />} start
+        </button>
       </div>
-      {error && <p className="error">{error}</p>}
-      <button className="btn btn-primary intro-go" onClick={onStart} disabled={loading}>
-        {loading ? <span className="spinner" /> : <Icon name="play" size={16} />} Start
-      </button>
     </div>
   );
 }
@@ -143,7 +163,7 @@ function Result({ onAgain }: { onAgain?: () => void }) {
     game.status === 'won' ? ['check-circle', 'Target reached!'] : game.status === 'lost' ? ['x-circle', 'Run over'] : ['flag', 'You gave up'];
   return (
     <div className="result-overlay">
-      <div className="card result-card stack">
+      <div className="card-dark result-card stack">
         <h2 className={`row result-title result-${game.status}`}>
           <Icon name={icon} size={26} /> {title}
         </h2>
@@ -154,16 +174,19 @@ function Result({ onAgain }: { onAgain?: () => void }) {
           <div className="stat"><span className="value">{new Set(game.path).size}</span><span className="label">pages</span></div>
         </div>
         <p className="small muted">{game.path.join(' › ')}</p>
+        {game.boardId?.startsWith('daily-') && game.status !== 'playing' && <DailyScore game={game} analysis={null} />}
         <div className="row">
-          <Link className="btn btn-primary" to={`/analysis/${game.id}`}>
-            <Icon name="chart" size={16} /> Analyze this game
+          <Link className="btn btn-light" to={`/analysis/${game.id}`}>
+            <Icon name="chart" size={16} /> analyze this game
           </Link>
           {onAgain && (
-            <button className="btn" onClick={onAgain}>
-              <Icon name="dice" size={16} /> Play again
+            <button className="btn btn-ghost-light" onClick={onAgain}>
+              <Icon name="dice" size={16} /> play again
             </button>
           )}
-          <Link className="btn" to="/">Home</Link>
+          <Link className="btn btn-ghost-light" to="/">
+            home
+          </Link>
         </div>
       </div>
     </div>
@@ -176,6 +199,7 @@ export function Play() {
   const game = useGame((s) => s.game);
   const page = useGame((s) => s.page);
   const loading = useGame((s) => s.loading);
+  const pendingTitle = useGame((s) => s.pendingTitle);
   const gameError = useGame((s) => s.error);
   const notice = useGame((s) => s.notice);
   const store = useGame.getState;
@@ -191,13 +215,24 @@ export function Play() {
     };
   }, [store]);
 
-  // Daily: one attempt only.
+  // Daily: one attempt only (a resumed attempt is that attempt).
   useEffect(() => {
-    if (setup?.meta.mode !== 'daily' || !setup.meta.boardId) return;
+    if (setup?.meta.mode !== 'daily' || !setup.meta.boardId || setup.resume) return;
     db.games.where('boardId').equals(setup.meta.boardId).count().then((n) => {
       if (n > 0 && !store().game) navigate('/daily', { replace: true });
     });
   }, [setup, navigate, store]);
+
+  useEffect(() => {
+    if (setup?.resume && !store().game) void store().resume(setup.resume);
+  }, [setup, store]);
+
+  // Reloading or closing the tab keeps the clock honest for a later resume.
+  useEffect(() => {
+    const onHide = () => store().checkpoint();
+    window.addEventListener('pagehide', onHide);
+    return () => window.removeEventListener('pagehide', onHide);
+  }, [store]);
 
   useEffect(() => {
     if (!game?.puzzle.rules.showTargetSummary) {
@@ -268,6 +303,13 @@ export function Play() {
       </div>
     );
   }
+  if ((!game || !page) && setup.resume) {
+    return (
+      <div className="page-narrow row">
+        {gameError ? <p className="error">{gameError}</p> : <><span className="spinner" /> Resuming your game…</>}
+      </div>
+    );
+  }
   if (!game || !page) {
     return <Intro setup={setup} onStart={() => store().start(setup.puzzle, setup.meta)} onReroll={regenerable ? regenerate : undefined} />;
   }
@@ -284,7 +326,9 @@ export function Play() {
         page={page}
         rules={game.puzzle.rules}
         disabled={loading || game.status !== 'playing'}
+        pendingTitle={pendingTitle}
         onLinkClick={(i, pos, all) => store().clickLink(i, pos, all)}
+        onLinkIntent={(i) => prefetchArticle(page.links[i].title)}
         onScrollDepth={onScrollDepth}
         onFindUsed={onFindUsed}
         onFindBlocked={onFindBlocked}

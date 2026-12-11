@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Icon } from '../components/Icon';
 import { Link, useNavigate } from 'react-router';
 import { CrowdPanel } from '../components/CrowdPanel';
+import { DailyScore } from '../components/ScoreCurve';
 import { db } from '../lib/db';
 import { fetchMyDailySummaries, submitResult, updateResultAnalysis, type GameSummary } from '../lib/firebase/boards';
 import { firebaseConfigured } from '../lib/firebase/client';
@@ -37,7 +38,7 @@ const STATUS_LABEL: Record<Game['status'], string> = {
   won: 'Solved',
   lost: 'Lost',
   abandoned: 'Abandoned',
-  playing: 'Abandoned',
+  playing: 'In progress',
 };
 
 function ArticleCard({ role, title, summary }: { role: string; title: string; summary: Summary | undefined }) {
@@ -183,34 +184,27 @@ export function Daily() {
 
   return (
     <div className="page stack daily">
-      <header className="row daily-header">
-        <div>
-          <h1>Daily {today}</h1>
-          <div className="row">
-            <span className={`pill daily-band daily-band-${info.band}`}>{info.band}</span>
-            <span className="muted small">Next puzzle in {countdown} (midnight UTC)</span>
-          </div>
+      <header className="card-dark daily-header">
+        <div className="row">
+          <strong>{new Date(`${today}T00:00:00Z`).toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' })}</strong>
+          <span className="muted small">
+            <Icon name="clock" size={14} /> next puzzle in {countdown}
+          </span>
+          <span className="pill">{info.band}</span>
+          <span className="spacer" />
+          <span className="daily-header-streak">
+            <Icon name="flame" size={16} /> {streak.current} day streak <span className="muted">· best {streak.best}</span>
+          </span>
         </div>
-        <span className="spacer" />
-        <div className="daily-streak">
-          <div className="stat">
-            <div className="value"><Icon name="flame" size={20} /> {streak.current}</div>
-            <div className="label">streak</div>
+        <h1 className="daily-header-title">daily</h1>
+        <div className="daily-pair">
+          <ArticleCard role="Start" title={info.puzzle.start} summary={summaries.get(info.puzzle.start)} />
+          <div className="daily-arrow" aria-hidden>
+            <Icon name="arrow-right" size={22} />
           </div>
-          <div className="stat">
-            <div className="value">{streak.best}</div>
-            <div className="label">best</div>
-          </div>
+          <ArticleCard role="Target" title={info.puzzle.target} summary={summaries.get(info.puzzle.target)} />
         </div>
       </header>
-
-      <div className="daily-pair">
-        <ArticleCard role="Start" title={info.puzzle.start} summary={summaries.get(info.puzzle.start)} />
-        <div className="daily-arrow" aria-hidden>
-          →
-        </div>
-        <ArticleCard role="Target" title={info.puzzle.target} summary={summaries.get(info.puzzle.target)} />
-      </div>
 
       {localGames === null ? (
         <div className="row muted">
@@ -224,14 +218,22 @@ export function Daily() {
               {STATUS_LABEL[attempt.status]}
             </span>
           </div>
-          {attempt.status === 'playing' || attempt.status === 'abandoned' ? (
+          {attempt.status === 'playing' ? (
+            <div className="row">
+              <p className="muted">Your attempt is still running — pick up where you left off. The clock resumes too.</p>
+              <button className="btn btn-primary" onClick={() => navigate('/play', { state: { resumeId: attempt.id } })}>
+                <Icon name="play" size={14} /> resume
+              </button>
+            </div>
+          ) : attempt.status === 'abandoned' ? (
             <p className="muted">
-              You started today's daily but didn't finish it. Only one attempt counts — come back tomorrow, or replay
-              it unranked from <Link to="/history">History</Link>.
+              You gave up on today's daily. Only one attempt counts — come back tomorrow, or replay it unranked from{' '}
+              <Link to="/history">History</Link>.
             </p>
           ) : (
             attempt.lostReason && <p className="muted">{attempt.lostReason}</p>
           )}
+          {attempt.status !== 'playing' && <DailyScore game={attempt} analysis={analysis} />}
           <div className="row daily-result-stats">
             <div className="stat">
               <div className="value">{attempt.moves.length}</div>
@@ -293,9 +295,11 @@ export function Daily() {
             </ul>
           )}
           <div className="row">
-            <button className="btn btn-primary daily-start" onClick={start}>
-              Start today's daily
-            </button>
+            <span className="rainbow-ring daily-cta-ring">
+              <button className="btn btn-primary btn-lg daily-start" onClick={start}>
+                <Icon name="calendar" size={18} /> play the daily
+              </button>
+            </span>
           </div>
         </section>
       )}

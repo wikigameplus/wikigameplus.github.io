@@ -1,7 +1,6 @@
 // Turns Action API `parse` HTML into game-ready HTML: sanitized, clutter removed,
 // every playable article link annotated (`data-wg` index) with its region/section.
 
-import DOMPurify from 'dompurify';
 import type { ArticleLink, LinkRegion, ProcessedArticle } from '../../types';
 import { normalizeTitle, type ParsedPage } from './api';
 
@@ -104,11 +103,33 @@ function firstLinkCandidates(root: Element): Element[] {
   return out;
 }
 
+/** Elements that never belong in rendered article HTML. */
+const UNSAFE_TAGS = 'script, iframe, frame, object, embed, applet, form, input, button, textarea, select, base, noscript';
+const UNSAFE_URL = /^\s*(javascript|vbscript|data):/i;
+
+/**
+ * Defensive pass over MediaWiki parser output (already sanitized server-side): drops
+ * active elements, inline event handlers and script URLs. One DOM walk instead of a
+ * second full parse — this runs on every click.
+ */
+function neutralize(root: Element): void {
+  for (const el of root.querySelectorAll(UNSAFE_TAGS)) el.remove();
+  for (const el of root.querySelectorAll('*')) {
+    for (const { name, value } of Array.from(el.attributes)) {
+      const isUrl = name === 'href' || name === 'src' || name === 'srcset' || name === 'xlink:href' || name === 'action';
+      if (name.startsWith('on') || (isUrl && UNSAFE_URL.test(value) && !/^\s*data:image\//i.test(value))) {
+        el.removeAttribute(name);
+      }
+    }
+  }
+}
+
 export function processArticle(page: ParsedPage): ProcessedArticle {
-  const clean = DOMPurify.sanitize(`<div>${page.html}</div>`, { ADD_TAGS: ['style'], FORBID_TAGS: ['form', 'input', 'button'] });
-  const doc = new DOMParser().parseFromString(clean, 'text/html');
-  const root = doc.querySelector('.mw-parser-output') ?? doc.body.firstElementChild ?? doc.body;
+  // DOMParser documents are inert: scripts never run and images never load while we work on them.
+  const doc = new DOMParser().parseFromString(page.html, 'text/html');
+  const root = doc.querySelector('.mw-parser-output') ?? doc.body;
   for (const el of root.querySelectorAll(REMOVE_SELECTORS)) el.remove();
+  neutralize(root);
 
   // Section per top-level child.
   const sectionOf = new Map<Element, { section: string; lead: boolean }>();

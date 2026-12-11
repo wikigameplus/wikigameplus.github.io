@@ -1,94 +1,232 @@
-import { useEffect, useState } from 'react';
-import { Icon } from '../components/Icon';
-import { Link } from 'react-router';
+import { useEffect, useMemo, useState } from 'react';
+import { Link, useNavigate } from 'react-router';
+import { Icon, type IconName } from '../components/Icon';
+import { DailyScore } from '../components/ScoreCurve';
 import { db } from '../lib/db';
 import { formatDuration } from '../lib/format';
 import { dailyPuzzle, todayKey } from '../lib/puzzles';
 import { CHALLENGES, type Difficulty } from '../lib/rules';
 import { computeStreak } from '../lib/streaks';
-import type { Game } from '../types';
+import { getSummaries, type Summary } from '../lib/wiki/api';
+import type { GameMeta } from '../store/game';
+import type { Analysis, Game } from '../types';
 import { modeLabel, StatusPill } from './History';
-import '../styles/pages.css';
+import '../styles/home.css';
 
 const DIFFICULTIES: { id: Difficulty; label: string; hint: string }[] = [
-  { id: 'easy', label: 'Easy', hint: 'Well-known target' },
-  { id: 'medium', label: 'Medium', hint: 'Obscure start, popular target' },
-  { id: 'hard', label: 'Hard', hint: 'Obscure on both ends' },
+  { id: 'easy', label: 'easy', hint: 'Well-known target' },
+  { id: 'medium', label: 'medium', hint: 'Obscure start, popular target' },
+  { id: 'hard', label: 'hard', hint: 'Obscure on both ends' },
 ];
 
+/** Icon tile color per challenge. */
+const CHALLENGE_TINT: Record<string, string> = {
+  'no-return': 'var(--t-red)',
+  'blind-search': 'var(--t-purple)',
+  'six-max': 'var(--t-pink)',
+  sprint: 'var(--t-yellow)',
+  checkpoints: 'var(--t-green)',
+  forbidden: 'var(--t-orange)',
+  philosophy: 'var(--t-teal)',
+  'lead-only': 'var(--t-cyan)',
+  'exactly-six': 'var(--t-blue)',
+  hardcore: 'var(--t-slate)',
+};
+
+interface ChallengeRecord {
+  played: number;
+  wins: number;
+  /** Won game with the fewest clicks (ties: fastest). */
+  best: Game | null;
+}
+
 interface HomeData {
-  recent: Game[];
+  games: Game[];
   accuracy: Map<string, number>;
-  streak: { current: number; best: number; playedToday: boolean };
+  dailyAttempt: Game | null;
+  dailyAnalysis: Analysis | null;
+}
+
+function msToNextUtcMidnight(now: number): number {
+  const d = new Date(now);
+  return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + 1) - now;
+}
+
+function challengeRecords(games: Game[]): Map<string, ChallengeRecord> {
+  const out = new Map<string, ChallengeRecord>();
+  for (const g of games) {
+    if (g.mode !== 'challenge' || !g.challengeId || g.status === 'playing') continue;
+    const r = out.get(g.challengeId) ?? { played: 0, wins: 0, best: null };
+    r.played++;
+    if (g.status === 'won') {
+      r.wins++;
+      const b = r.best;
+      if (!b || g.moves.length < b.moves.length || (g.moves.length === b.moves.length && g.activeMs < b.activeMs)) r.best = g;
+    }
+    out.set(g.challengeId, r);
+  }
+  return out;
+}
+
+function Tile({ icon, tint, size = 'md' }: { icon: IconName; tint: string; size?: 'md' | 'lg' }) {
+  return (
+    <span className={`icon-tile${size === 'lg' ? ' lg' : ''}`} style={{ ['--tile' as string]: tint }}>
+      <Icon name={icon} size={size === 'lg' ? 26 : 20} />
+    </span>
+  );
+}
+
+function HeroArt({ title, summary, role }: { title: string; summary: Summary | undefined; role: 'start' | 'target' }) {
+  return (
+    <figure className={`daily-art daily-art-${role}`}>
+      {summary?.thumbnail ? (
+        <img src={summary.thumbnail} alt="" />
+      ) : (
+        <span className="daily-art-fallback">{title.charAt(0)}</span>
+      )}
+      <figcaption>
+        <Icon name={role === 'start' ? 'play' : 'target'} size={12} /> {role}
+      </figcaption>
+    </figure>
+  );
+}
+
+function DailyHero({ data, now }: { data: HomeData | null; now: number }) {
+  const navigate = useNavigate();
+  const info = dailyPuzzle(todayKey(new Date(now)));
+  const { start: startTitle, target: targetTitle } = info.puzzle;
+  const streak = useMemo(() => computeStreak((data?.games ?? []).filter((g) => g.mode === 'daily'), new Date(now)), [data, now]);
+  const [summaries, setSummaries] = useState<Map<string, Summary>>(new Map());
+  const attempt = data?.dailyAttempt ?? null;
+  const date = new Date(`${info.dateKey}T00:00:00Z`).toLocaleDateString(undefined, {
+    month: 'long',
+    day: 'numeric',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
+
+  useEffect(() => {
+    const ac = new AbortController();
+    getSummaries([startTitle, targetTitle], ac.signal, 480)
+      .then(setSummaries)
+      .catch(() => undefined); // images are decoration
+    return () => ac.abort();
+  }, [startTitle, targetTitle]);
+
+  const start = () => {
+    const meta: GameMeta = { mode: 'daily', boardId: info.boardId };
+    navigate('/play', { state: { puzzle: info.puzzle, meta } });
+  };
+
+  return (
+    <section className="card-dark daily-hero" aria-labelledby="daily-title">
+      <div className="daily-hero-glow" aria-hidden />
+      <div className="daily-hero-main">
+        <div className="row daily-hero-meta">
+          <strong>{date}</strong>
+          <span className="muted">
+            <Icon name="clock" size={14} /> {formatDuration(msToNextUtcMidnight(now))} left
+          </span>
+          <span className="pill">{info.band}</span>
+        </div>
+        <h2 id="daily-title" className="daily-hero-label">
+          daily
+        </h2>
+        <h1 className="daily-hero-path">
+          <span>{startTitle}</span>
+          <Icon name="arrow-right" size={40} className="daily-hero-arrow" />
+          <span className="daily-hero-target">{targetTitle}</span>
+        </h1>
+        <p className="daily-hero-blurb muted">Same pair for everyone on Earth. One shot.</p>
+        <div className="row daily-hero-actions">
+          {attempt && attempt.status !== 'playing' ? (
+            <>
+              <Link className="btn btn-light btn-lg" to={`/analysis/${attempt.id}`}>
+                <Icon name="chart" size={16} /> see your analysis
+              </Link>
+              <Link className="btn btn-ghost-light btn-lg" to="/daily">
+                today’s board
+              </Link>
+            </>
+          ) : attempt ? (
+            <span className="rainbow-ring daily-cta-ring">
+              <button className="btn btn-light btn-lg daily-cta" onClick={() => navigate('/play', { state: { resumeId: attempt.id } })}>
+                <Icon name="play" size={16} /> resume your daily
+              </button>
+            </span>
+          ) : (
+            <span className="rainbow-ring daily-cta-ring">
+              <button className="btn btn-light btn-lg daily-cta" onClick={start}>
+                <Icon name="calendar" size={18} /> play the daily
+              </button>
+            </span>
+          )}
+          <span className="daily-streak">
+            <Icon name="flame" size={16} /> {streak.current} day streak <span className="muted">· best {streak.best}</span>
+          </span>
+        </div>
+        {attempt && attempt.status !== 'playing' && (
+          <div className="daily-hero-score">
+            <DailyScore game={attempt} analysis={data?.dailyAnalysis ?? null} />
+          </div>
+        )}
+      </div>
+      <div className="daily-hero-art" aria-hidden>
+        <HeroArt title={targetTitle} summary={summaries.get(targetTitle)} role="target" />
+        <HeroArt title={startTitle} summary={summaries.get(startTitle)} role="start" />
+      </div>
+    </section>
+  );
 }
 
 export function Home() {
   const [data, setData] = useState<HomeData | null>(null);
   const [difficulty, setDifficulty] = useState<Difficulty>('easy');
-  const today = dailyPuzzle(todayKey());
+  const [now, setNow] = useState(() => Date.now());
 
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, []);
+
+  const boardId = dailyPuzzle(todayKey(new Date(now))).boardId;
   useEffect(() => {
     let live = true;
     (async () => {
-      const [recent, dailies] = await Promise.all([
-        db.games.orderBy('startedAt').reverse().limit(5).toArray(),
-        db.games.where('mode').equals('daily').toArray(),
-      ]);
-      const analyses = await db.analyses.bulkGet(recent.map((g) => g.id));
-      const accuracy = new Map<string, number>();
-      for (const a of analyses) if (a) accuracy.set(a.gameId, a.accuracy);
-      if (live) setData({ recent, accuracy, streak: computeStreak(dailies) });
+      const games = await db.games.orderBy('startedAt').reverse().toArray();
+      const analyses = await db.analyses.toArray();
+      const accuracy = new Map(analyses.map((a) => [a.gameId, a.accuracy]));
+      const dailyAttempt = games.filter((g) => g.boardId === boardId).sort((a, b) => a.startedAt - b.startedAt)[0] ?? null;
+      const dailyAnalysis = dailyAttempt ? (analyses.find((a) => a.gameId === dailyAttempt.id) ?? null) : null;
+      if (live) setData({ games, accuracy, dailyAttempt, dailyAnalysis });
     })().catch((e: unknown) => {
       console.error('Loading local history failed', e);
-      if (live) setData({ recent: [], accuracy: new Map(), streak: { current: 0, best: 0, playedToday: false } });
+      if (live) setData({ games: [], accuracy: new Map(), dailyAttempt: null, dailyAnalysis: null });
     });
     return () => {
       live = false;
     };
-  }, []);
+  }, [boardId]);
 
-  const streak = data?.streak;
+  const records = useMemo(() => challengeRecords(data?.games ?? []), [data]);
+  const finished = (data?.games ?? []).filter((g) => g.status !== 'playing');
+  const wins = finished.filter((g) => g.status === 'won').length;
+  const accs = finished.map((g) => data?.accuracy.get(g.id)).filter((a): a is number => a !== undefined);
+  const recent = finished.slice(0, 5);
 
   return (
-    <div className="page home-page">
-      <section className="hero">
-        <h1>
-          Race across Wikipedia, <span className="accent">one link at a time.</span>
-        </h1>
-        <p className="lead">
-          Get from one article to another using only the links inside them. Then get a chess-engine-style review of every click:
-          the shortest path you missed, where you lost ground, and how your route zoomed out to hubs before homing in on the target.
-        </p>
-      </section>
+    <div className="page home">
+      <p className="home-tagline">
+        Race across Wikipedia, one link at a time. <span className="muted">Then see every click graded.</span>
+      </p>
 
-      <section className="mode-grid">
-        <div className="card mode-card mode-daily">
-          <div className="mode-head">
-            <span className="mode-icon" aria-hidden>
-              <Icon name="calendar" size={22} />
-            </span>
-            <h2>Daily</h2>
-            <span className="pill">{today.band}</span>
-          </div>
-          <p className="muted">Same puzzle for everyone today. One ranked attempt, then compare your route with the crowd.</p>
-          <div className="row streak">
-            <span title="Current streak">
-              <Icon name="flame" /> <strong>{streak?.current ?? '–'}</strong> day{streak?.current === 1 ? '' : 's'}
-            </span>
-            <span className="muted small">best {streak?.best ?? '–'}</span>
-          </div>
-          <span className="spacer" />
-          <Link className="btn btn-primary" to="/daily">
-            {streak?.playedToday ? 'See today’s result' : 'Play today’s puzzle'}
-          </Link>
-        </div>
+      <DailyHero data={data} now={now} />
 
-        <div className="card mode-card">
-          <div className="mode-head">
-            <span className="mode-icon" aria-hidden>
-              <Icon name="dice" size={22} />
-            </span>
-            <h2>Standard</h2>
+      <section className="home-grid">
+        <article className="card-dark game-tile">
+          <div className="game-tile-head">
+            <Tile icon="dice" tint="var(--t-blue)" size="lg" />
+            <h2>standard</h2>
           </div>
           <p className="muted">A random pair of articles. Classic rules, unlimited practice.</p>
           <div className="segmented" role="radiogroup" aria-label="Difficulty">
@@ -106,101 +244,153 @@ export function Home() {
               </button>
             ))}
           </div>
-          <span className="muted small">{DIFFICULTIES.find((d) => d.id === difficulty)?.hint}</span>
           <span className="spacer" />
-          <Link className="btn btn-primary" to={`/play?mode=standard&difficulty=${difficulty}`}>
-            Play {difficulty}
+          <Link className="btn btn-light" to={`/play?mode=standard&difficulty=${difficulty}`}>
+            <Icon name="play" size={14} /> play {difficulty}
           </Link>
-        </div>
+        </article>
 
-        <div className="card mode-card">
-          <div className="mode-head">
-            <span className="mode-icon" aria-hidden>
-              <Icon name="trophy" size={22} />
-            </span>
-            <h2>Challenges</h2>
+        <article className="card-dark game-tile">
+          <div className="game-tile-head">
+            <Tile icon="wrench" tint="var(--t-orange)" size="lg" />
+            <h2>custom</h2>
           </div>
-          <p className="muted">
-            {CHALLENGES.length} rule twists: no Back button, no find-in-page, forbidden countries, exactly six clicks…
-          </p>
-          <p className="challenge-icons" aria-hidden>
-            {CHALLENGES.map((c) => (
-              <Icon key={c.id} name={c.icon} />
-            ))}
-          </p>
+          <p className="muted">Pick any two articles, bend every rule, and share the puzzle as a link with its own leaderboard.</p>
           <span className="spacer" />
-          <Link className="btn" to="/challenges">
-            Browse challenges
+          <Link className="btn btn-light" to="/custom">
+            <Icon name="wrench" size={14} /> build a puzzle
           </Link>
-        </div>
+        </article>
 
-        <div className="card mode-card">
-          <div className="mode-head">
-            <span className="mode-icon" aria-hidden>
-              <Icon name="wrench" size={22} />
-            </span>
-            <h2>Custom</h2>
+        <article className="card-dark game-tile">
+          <div className="game-tile-head">
+            <Tile icon="chart" tint="var(--t-purple)" size="lg" />
+            <h2>your games</h2>
           </div>
-          <p className="muted">Pick the start and target, toggle every rule, and share the puzzle as a link with its own leaderboard.</p>
+          <div className="row game-tile-stats">
+            <div className="stat">
+              <span className="value">{finished.length}</span>
+              <span className="label">played</span>
+            </div>
+            <div className="stat">
+              <span className="value">{finished.length ? Math.round((100 * wins) / finished.length) : 0}%</span>
+              <span className="label">solved</span>
+            </div>
+            <div className="stat">
+              <span className="value">{accs.length ? Math.round(accs.reduce((a, b) => a + b, 0) / accs.length) : '–'}</span>
+              <span className="label">avg accuracy</span>
+            </div>
+          </div>
           <span className="spacer" />
-          <Link className="btn" to="/custom">
-            Build a puzzle
+          <Link className="btn btn-light" to="/history">
+            <Icon name="chart" size={14} /> history & analysis
           </Link>
+        </article>
+      </section>
+
+      <section id="challenges" className="home-section">
+        <div className="home-section-head">
+          <h2>challenges</h2>
+          <span className="muted">Fixed rule twists on a fresh pair every run. Beat your best.</span>
+        </div>
+        <div className="challenge-grid">
+          {CHALLENGES.map((c) => {
+            const rec = records.get(c.id);
+            return (
+              <Link key={c.id} to={`/play?challenge=${c.id}`} className="card-dark challenge-tile">
+                <div className="game-tile-head">
+                  <Tile icon={c.icon} tint={CHALLENGE_TINT[c.id] ?? 'var(--t-slate)'} />
+                  <h3>{c.name.toLowerCase()}</h3>
+                  <span className="pill">{c.difficulty}</span>
+                </div>
+                <p className="muted small">{c.blurb}</p>
+                <span className="spacer" />
+                <div className="row challenge-tile-foot small">
+                  <span className="muted">
+                    {rec?.best
+                      ? `best ${rec.best.moves.length} clicks · ${formatDuration(rec.best.activeMs)}`
+                      : rec
+                        ? `${rec.played} attempt${rec.played === 1 ? '' : 's'}, not beaten yet`
+                        : 'not played yet'}
+                  </span>
+                  <span className="spacer" />
+                  <span className="challenge-play">
+                    play <Icon name="arrow-right" size={14} />
+                  </span>
+                </div>
+              </Link>
+            );
+          })}
         </div>
       </section>
 
-      <section className="recent">
-        <div className="row">
-          <h2>Recent games</h2>
-          <span className="spacer" />
-          {data && data.recent.length > 0 && <Link to="/history">All history →</Link>}
+      <section className="home-section">
+        <div className="home-section-head">
+          <h2>recent games</h2>
+          {finished.length > 5 && (
+            <Link to="/history" className="muted">
+              all history <Icon name="arrow-right" size={14} />
+            </Link>
+          )}
         </div>
         {data === null ? (
-          <span className="spinner" aria-label="Loading" />
-        ) : data.recent.length === 0 ? (
-          <p className="muted">No games yet — your games are saved on this device and every one can be analysed afterwards.</p>
+          <span className="spinner" />
+        ) : recent.length === 0 ? (
+          <p className="muted">No games yet. Every game is saved on this device and can be analysed afterwards.</p>
         ) : (
           <ul className="recent-list">
-            {data.recent.map((g) => {
-              const acc = data.accuracy.get(g.id);
-              return (
-                <li key={g.id}>
-                  <Link to={`/analysis/${g.id}`} className="card recent-item">
-                    <span className="recent-route">
-                      {g.puzzle.start} → <strong>{g.puzzle.target}</strong>
-                    </span>
-                    <span className="recent-meta">
-                      <StatusPill game={g} />
-                      <span className="muted small">{modeLabel(g)}</span>
-                      <span className="small">
-                        {g.moves.length} click{g.moves.length === 1 ? '' : 's'}
-                      </span>
-                      <span className="small">{formatDuration(g.activeMs)}</span>
-                      <span className="small">{acc === undefined ? 'not analysed' : `${Math.round(acc)}% accuracy`}</span>
-                    </span>
-                  </Link>
-                </li>
-              );
-            })}
+            {recent.map((g) => (
+              <li key={g.id}>
+                <Link to={`/analysis/${g.id}`} className="recent-row">
+                  <span className="recent-route">
+                    {g.puzzle.start} <Icon name="arrow-right" size={13} /> <strong>{g.puzzle.target}</strong>
+                  </span>
+                  <span className="muted small">{modeLabel(g)}</span>
+                  <StatusPill game={g} />
+                  <span className="small">{g.moves.length} clicks</span>
+                  <span className="small">{formatDuration(g.activeMs)}</span>
+                  <span className="small recent-acc">{data.accuracy.has(g.id) ? `${data.accuracy.get(g.id)}%` : '—'}</span>
+                </Link>
+              </li>
+            ))}
           </ul>
         )}
       </section>
 
-      <section className="card how">
-        <h2>How it works</h2>
-        <ol>
-          <li>You land on the start article and see the target.</li>
-          <li>Click links inside the article to move — no search box, no URL bar, no outside tabs.</li>
-          <li>Reach the target in as few clicks and as little time as you can.</li>
-          <li>Open the analysis: each click is graded against the true shortest-path distance to the target.</li>
+      <section className="home-section how">
+        <div className="home-section-head">
+          <h2>how it works</h2>
+        </div>
+        <ol className="how-steps">
+          <li>
+            <Tile icon="file" tint="var(--t-cyan)" />
+            <div>
+              <strong>Start on one article.</strong>
+              <span className="muted"> The target is shown at the top.</span>
+            </div>
+          </li>
+          <li>
+            <Tile icon="link" tint="var(--t-green)" />
+            <div>
+              <strong>Click links inside the article.</strong>
+              <span className="muted"> No search box, no URL bar. Back counts as a click.</span>
+            </div>
+          </li>
+          <li>
+            <Tile icon="target" tint="var(--t-pink)" />
+            <div>
+              <strong>Reach the target.</strong>
+              <span className="muted"> Fewer clicks and less time is better; loading time doesn’t count.</span>
+            </div>
+          </li>
+          <li>
+            <Tile icon="chart" tint="var(--t-purple)" />
+            <div>
+              <strong>Study the analysis.</strong>
+              <span className="muted"> Every click graded against the true shortest path, plus the route you missed.</span>
+            </div>
+          </li>
         </ol>
-        <h3>Rules</h3>
-        <ul>
-          <li>Only blue links to other English Wikipedia articles count; redirects take you to their article.</li>
-          <li>Back is allowed in Standard play, but it counts as a click.</li>
-          <li>The clock only runs while you can read — article loading time is not counted.</li>
-          <li>Challenges and custom puzzles can remove Back, find-in-page, link regions, or add checkpoints, limits and forbidden articles.</li>
-        </ul>
       </section>
     </div>
   );

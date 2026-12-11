@@ -59,6 +59,19 @@ describe('processArticle', () => {
     expect(article.html).not.toContain('cite_note');
     expect(article.html).toContain('data-wg="4"');
   });
+
+  it('neutralizes active content that is not supposed to be in parser output', () => {
+    const hostile = processArticle({
+      title: 'X',
+      revId: 1,
+      categories: [],
+      html: `<div class="mw-parser-output"><p><img src="a.png" onerror="alert(1)"><a href="/wiki/Moon" onclick="alert(2)">Moon</a>
+        <script>alert(3)</script><iframe src="https://evil.test"></iframe><img src="javascript:alert(4)"><img src="data:image/png;base64,AA"></p></div>`,
+    });
+    expect(hostile.html).not.toMatch(/onerror|onclick|<script|<iframe|javascript:/);
+    expect(hostile.html).toContain('data:image/png');
+    expect(hostile.links.map((l) => l.title)).toEqual(['Moon']);
+  });
 });
 
 describe('titleFromHref', () => {

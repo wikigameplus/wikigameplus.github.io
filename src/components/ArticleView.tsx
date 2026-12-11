@@ -8,7 +8,11 @@ interface Props {
   page: ProcessedArticle;
   rules: Ruleset;
   disabled: boolean;
+  /** Article being loaded after a click; its title shows at once. */
+  pendingTitle: string | null;
   onLinkClick: (index: number, posPct: number | null, linkPos: number[]) => void;
+  /** The player is probably about to click this link (hover intent, press, focus). */
+  onLinkIntent: (index: number) => void;
   onScrollDepth: (depth: number) => void;
   onFindUsed: () => void;
   onFindBlocked: () => void;
@@ -31,7 +35,9 @@ const ArticleHtml = memo(function ArticleHtml({ html }: { html: string }) {
   return <div className="wiki-html" dangerouslySetInnerHTML={{ __html: html }} />;
 });
 
-export function ArticleView({ page, rules, disabled, onLinkClick, onScrollDepth, onFindUsed, onFindBlocked }: Props) {
+export function ArticleView({ page, rules, disabled, pendingTitle, onLinkClick, onLinkIntent, onScrollDepth, onFindUsed, onFindBlocked }: Props) {
+  const hoverTimer = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(hoverTimer.current), []);
   const root = useRef<HTMLDivElement>(null);
   const [findOpen, setFindOpen] = useState(false);
 
@@ -83,6 +89,21 @@ export function ArticleView({ page, rules, disabled, onLinkClick, onScrollDepth,
 
   useEffect(() => setFindOpen(false), [page]);
 
+  const linkIndex = (target: EventTarget | null): number | null => {
+    const a = target instanceof Element ? target.closest<HTMLElement>('[data-wg]:not(.wg-disabled)') : null;
+    return a ? Number(a.dataset.wg) : null;
+  };
+  // Hover intent: a pointer resting ~60 ms on a link usually precedes the click by 300+ ms.
+  const onOver = (target: EventTarget | null) => {
+    window.clearTimeout(hoverTimer.current);
+    const i = linkIndex(target);
+    if (i !== null) hoverTimer.current = window.setTimeout(() => onLinkIntent(i), 60);
+  };
+  const onIntentNow = (target: EventTarget | null) => {
+    const i = linkIndex(target);
+    if (i !== null) onLinkIntent(i);
+  };
+
   const activate = (target: EventTarget | null) => {
     if (disabled || !(target instanceof Element)) return;
     const a = target.closest<HTMLElement>('[data-wg]');
@@ -102,10 +123,14 @@ export function ArticleView({ page, rules, disabled, onLinkClick, onScrollDepth,
           onUsed={onFindUsed}
         />
       )}
-      <h1 className="wiki-title">{page.title}</h1>
+      {pendingTitle && <div className="nav-progress" aria-hidden />}
+      <h1 className={`wiki-title${pendingTitle ? ' is-pending' : ''}`}>{pendingTitle ?? page.title}</h1>
       <div
         ref={root}
         onClick={(e) => activate(e.target)}
+        onMouseOver={(e) => onOver(e.target)}
+        onPointerDown={(e) => onIntentNow(e.target)}
+        onFocus={(e) => onIntentNow(e.target)}
         onKeyDown={(e) => {
           if (e.key === 'Enter') activate(e.target);
         }}

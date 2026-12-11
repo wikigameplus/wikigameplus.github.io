@@ -1,9 +1,5 @@
 /* ---------- Daily ---------- */
 
-.daily-header h1 {
-  margin: 0 0 6px;
-}
-
 .daily-band {
   text-transform: capitalize;
   font-weight: 600;
@@ -259,4 +255,49 @@
 .account-name {
   font-size: 1.2rem;
   font-weight: 600;
+}
+
+/* ---------- Daily header (dark game card) ---------- */
+
+.daily-header {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 28px;
+}
+
+.daily-header-title {
+  margin: 0;
+  font-size: clamp(3rem, 7vw, 4.6rem);
+  letter-spacing: -0.06em;
+  line-height: 0.9;
+}
+
+.daily-header-streak {
+  font-weight: 600;
+  font-size: 0.88rem;
+}
+
+.daily-header-streak .icon {
+  color: #ff7a00;
+}
+
+.daily-header .daily-article {
+  background: rgb(255 255 255 / 6%);
+  border-color: rgb(255 255 255 / 10%);
+  color: var(--ink-fg);
+  box-shadow: none;
+}
+
+.daily-header .daily-article .muted {
+  color: var(--ink-muted);
+}
+
+.daily-header .daily-arrow {
+  color: var(--ink-muted);
+}
+
+.daily-cta-ring {
+  display: inline-block;
+  border-radius: 999px;
 }

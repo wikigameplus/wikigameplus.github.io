@@ -284,3 +284,35 @@
     margin: 0.5em 0;
   }
 }
+
+/* Navboxes sit at the bottom and can be a third of a page: skip their layout until scrolled near. */
+.wiki-html .navbox {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 240px;
+}
+
+/* Instant click feedback while the next article loads */
+.nav-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  z-index: 60;
+  background: linear-gradient(90deg, #ff4f8b, #ffb340, #3ee07a, #4f8cff);
+  transform-origin: left;
+  animation: nav-progress 1.6s cubic-bezier(0.1, 0.7, 0.3, 1) forwards;
+}
+
+@keyframes nav-progress {
+  from {
+    transform: scaleX(0.05);
+  }
+  to {
+    transform: scaleX(0.92);
+  }
+}
+
+.wiki-title.is-pending {
+  color: var(--muted);
+}

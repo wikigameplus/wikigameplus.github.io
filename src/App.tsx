@@ -1,7 +1,6 @@
-import { createBrowserRouter, NavLink, Outlet, RouterProvider } from 'react-router';
+import { Link, createBrowserRouter, Outlet, RouterProvider } from 'react-router';
 import { Icon } from './components/Icon';
 import { useAuth } from './lib/firebase/useAuth';
-import { Challenges } from './pages/Challenges';
 import { Custom } from './pages/Custom';
 import { History } from './pages/History';
 import { Home } from './pages/Home';
@@ -11,29 +10,36 @@ function Layout() {
   const { user, configured } = useAuth();
   return (
     <div className="app">
-      <header className="topnav">
-        <NavLink to="/" className="brand">
+      <header className="topbar">
+        <Link to="/" className="brand">
           <Icon name="globe" size={22} className="brand-icon" />
           <span>
-            WikiGame<span className="plus">+</span>
+            wikigame<span className="plus">+</span>
           </span>
-        </NavLink>
-        <nav>
-          <NavLink to="/daily">Daily</NavLink>
-          <NavLink to="/play?mode=standard">Play</NavLink>
-          <NavLink to="/challenges">Challenges</NavLink>
-          <NavLink to="/custom">Custom</NavLink>
-          <NavLink to="/history">History</NavLink>
-        </nav>
+        </Link>
+        <span className="spacer" />
+        <Link to="/history" className="topbar-link">
+          your games
+        </Link>
         {configured && (
-          <NavLink to="/account" className="account-link">
+          <Link to="/account" className="btn btn-primary">
             {user && !user.isAnonymous ? (user.displayName ?? 'Account') : 'Sign in'}
-          </NavLink>
+          </Link>
         )}
       </header>
       <main>
         <Outlet />
       </main>
+      <footer className="footer">
+        <span>© {new Date().getFullYear()} wikigame+</span>
+        <span className="spacer" />
+        <Link to="/custom">custom puzzle</Link>
+        <Link to="/history">history</Link>
+        <a href="https://en.wikipedia.org/wiki/Wikiracing" target="_blank" rel="noreferrer">
+          about wikiracing
+        </a>
+        <span>Article text from Wikipedia, CC BY-SA</span>
+      </footer>
     </div>
   );
 }
@@ -47,7 +53,6 @@ const router = createBrowserRouter([
       { path: '/play', element: <Play /> },
       // Route-level code splitting: ECharts, Firebase and the analysis engine stay out of the initial bundle.
       { path: '/daily', lazy: async () => ({ Component: (await import('./pages/Daily')).Daily }) },
-      { path: '/challenges', element: <Challenges /> },
       { path: '/custom', element: <Custom /> },
       { path: '/history', element: <History /> },
       { path: '/analysis/:gameId', lazy: async () => ({ Component: (await import('./pages/Analysis')).AnalysisPage }) },

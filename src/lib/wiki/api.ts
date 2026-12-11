@@ -1,9 +1,10 @@
 // Thin client for the MediaWiki Action API (en.wikipedia.org) with a concurrency
-// limiter and retry. Every request is anonymous CORS (`origin=*`).
+// limiter and retry. Every request is a *simple* anonymous CORS GET (`origin=*`, no
+// custom headers): a custom header such as Api-User-Agent forces a preflight
+// round trip per URL, which roughly quadrupled article load times.
 
 const ENDPOINT = 'https://en.wikipedia.org/w/api.php';
 const WIKIDATA_ENDPOINT = 'https://www.wikidata.org/w/api.php';
-const USER_AGENT = 'WikiGamePlus/0.1 (wikigameplus.web.app)';
 const MAX_CONCURRENT = 2;
 
 export type Params = Record<string, string | number | boolean | undefined>;
@@ -60,20 +61,21 @@ function sleep(ms: number): Promise<void> {
   return promise;
 }
 
-async function request<T>(endpoint: string, params: Params, signal?: AbortSignal): Promise<T> {
+/** `urgent` requests (articles the player is waiting for) skip the background queue. */
+async function request<T>(endpoint: string, params: Params, signal?: AbortSignal, urgent = false): Promise<T> {
   const url = new URL(endpoint);
   const all: Params = { format: 'json', formatversion: 2, origin: '*', ...params };
   for (const [k, v] of Object.entries(all)) {
     if (v === undefined || v === false) continue;
     url.searchParams.set(k, v === true ? '1' : String(v));
   }
-  await acquire();
+  if (!urgent) await acquire();
   try {
     for (let attempt = 0; ; attempt++) {
       signal?.throwIfAborted();
       let res: Response;
       try {
-        res = await fetch(url, { headers: { 'Api-User-Agent': USER_AGENT }, signal });
+        res = await fetch(url, { signal });
       } catch (err) {
         if (signal?.aborted || attempt >= 3) throw err;
         await sleep(500 * 2 ** attempt);
@@ -91,12 +93,12 @@ async function request<T>(endpoint: string, params: Params, signal?: AbortSignal
       return json;
     }
   } finally {
-    release();
+    if (!urgent) release();
   }
 }
 
-export function api<T>(params: Params, signal?: AbortSignal): Promise<T> {
-  return request<T>(ENDPOINT, params, signal);
+export function api<T>(params: Params, signal?: AbortSignal, urgent = false): Promise<T> {
+  return request<T>(ENDPOINT, params, signal, urgent);
 }
 
 export function wikidataApi<T>(params: Params, signal?: AbortSignal): Promise<T> {
@@ -147,10 +149,10 @@ export interface ParsedPage {
   categories: string[];
 }
 
-/** Rendered article HTML. `oldid` fetches a specific revision (replay). */
+/** Rendered article HTML. `oldid` fetches a specific revision (replay); `urgent` skips the background queue. */
 export async function parsePage(
   title: string,
-  opts: { oldid?: number; signal?: AbortSignal } = {},
+  opts: { oldid?: number; signal?: AbortSignal; urgent?: boolean } = {},
 ): Promise<ParsedPage> {
   const json = await api<{
     parse: {
@@ -169,6 +171,7 @@ export async function parsePage(
       disabletoc: true,
     },
     opts.signal,
+    opts.urgent,
   );
   const p = json.parse;
   return {
@@ -217,7 +220,7 @@ interface SummaryPage extends QueryPage {
 }
 
 /** Lead extracts (plain text), short description and thumbnail; keyed by canonical and requested title. */
-export async function getSummaries(titles: string[], signal?: AbortSignal): Promise<Map<string, Summary>> {
+export async function getSummaries(titles: string[], signal?: AbortSignal, thumbSize = 240): Promise<Map<string, Summary>> {
   const out = new Map<string, Summary>();
   for (const batch of chunk([...new Set(titles)], 20)) {
     const json = await api<QueryResponse<SummaryPage>>(
@@ -231,7 +234,7 @@ export async function getSummaries(titles: string[], signal?: AbortSignal): Prom
         exsentences: 3,
         exlimit: 20,
         piprop: 'thumbnail',
-        pithumbsize: 240,
+        pithumbsize: thumbSize,
       },
       signal,
     );

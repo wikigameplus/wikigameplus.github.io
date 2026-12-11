@@ -1,18 +1,22 @@
+/* ---------- In-game HUD ---------- */
+
 .hud {
   position: sticky;
   top: 0;
   z-index: 20;
-  background: var(--surface);
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter: blur(12px);
   border-bottom: 1px solid var(--border);
-  box-shadow: var(--shadow);
-  padding: 8px 20px 4px;
+  padding: 10px 20px 6px;
 }
 
 .hud-main {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 14px;
   flex-wrap: wrap;
+  max-width: 1120px;
+  margin: 0 auto;
 }
 
 .hud-route {
@@ -21,6 +25,7 @@
   flex-wrap: wrap;
   gap: 6px;
   font-weight: 600;
+  letter-spacing: -0.01em;
 }
 
 .hud-start {
@@ -31,12 +36,19 @@
   position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 6px;
 }
 
 .hud-goal .arrow {
   color: var(--muted);
-  margin-right: 4px;
+  margin-right: 2px;
+}
+
+.hud-goal.current {
+  padding: 4px 12px 4px 10px;
+  border-radius: 999px;
+  background: var(--fg);
+  color: var(--bg);
 }
 
 .hud-goal.done .hud-goal-title {
@@ -44,25 +56,22 @@
   color: var(--good);
 }
 
-.hud-goal.current .hud-goal-title {
-  color: var(--accent);
-}
-
 .hud-target-card {
   display: none;
   position: absolute;
-  top: 100%;
+  top: calc(100% + 8px);
   left: 0;
   width: 320px;
   z-index: 40;
   flex-direction: column;
   gap: 4px;
   font-weight: 400;
+  color: var(--fg);
 }
 
 .hud-target-card img {
   max-width: 120px;
-  border-radius: 6px;
+  border-radius: 10px;
 }
 
 .hud-goal:hover .hud-target-card {
@@ -75,8 +84,7 @@
 }
 
 .hud-stat .value {
-  font-size: 1.25rem;
-  font-variant-numeric: tabular-nums;
+  font-size: 1.3rem;
 }
 
 .hud-stat.urgent .value {
@@ -84,14 +92,18 @@
 }
 
 .hud-hint {
-  padding: 4px 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
   border-radius: 999px;
-  font-weight: 700;
+  font-weight: 600;
   font-size: 0.85rem;
 }
 
 .hud-hint.hot {
-  background: color-mix(in srgb, var(--bad) 18%, transparent);
+  background: color-mix(in srgb, var(--bad) 16%, transparent);
+  color: var(--bad);
 }
 
 .hud-hint.warm {
@@ -99,14 +111,15 @@
 }
 
 .hud-hint.cold {
-  background: color-mix(in srgb, var(--c5) 18%, transparent);
+  background: color-mix(in srgb, var(--c5) 16%, transparent);
 }
 
 .hud-trail {
+  max-width: 1120px;
+  margin: 2px auto 0;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  padding-top: 2px;
 }
 
 .play-notice {
@@ -117,16 +130,33 @@
   z-index: 30;
   background: var(--fg);
   color: var(--bg);
-  padding: 10px 18px;
-  border-radius: 10px;
+  padding: 12px 20px;
+  border-radius: 999px;
   cursor: pointer;
-  box-shadow: var(--shadow);
+  box-shadow: var(--shadow-lg);
   max-width: 90vw;
+  font-weight: 500;
 }
 
 .play-notice.error {
   background: var(--bad);
   color: #fff;
+}
+
+/* ---------- Intro (dark game card) ---------- */
+
+.intro-card {
+  padding: 28px;
+  gap: 18px;
+}
+
+.intro-title {
+  font-size: clamp(2.2rem, 6vw, 3.4rem);
+  letter-spacing: -0.05em;
+}
+
+.intro-blurb {
+  margin: 0;
 }
 
 .intro-pair {
@@ -138,35 +168,53 @@
 
 .intro-arrow {
   align-self: center;
-  font-size: 2rem;
-  color: var(--muted);
+  color: var(--ink-muted);
+}
+
+.intro-page {
+  background: rgb(255 255 255 / 6%);
+  border-color: rgb(255 255 255 / 10%);
+  color: var(--ink-fg);
+  box-shadow: none;
+}
+
+.intro-page .muted {
+  color: var(--ink-muted);
 }
 
 .intro-page h2 {
   margin: 2px 0 6px;
-  font-family: var(--serif);
-  font-weight: 400;
+  font-size: 1.4rem;
+  letter-spacing: -0.03em;
 }
 
 .intro-page img {
   float: right;
-  max-width: 96px;
-  max-height: 96px;
-  border-radius: 6px;
-  margin-left: 8px;
+  max-width: 88px;
+  max-height: 88px;
+  border-radius: 12px;
+  margin-left: 10px;
+}
+
+.intro-rules {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 0.88rem;
 }
 
 .intro-go {
-  align-self: center;
-  font-size: 1.15rem;
-  padding: 12px 36px;
+  align-self: flex-start;
+  min-width: 160px;
 }
+
+/* ---------- Result ---------- */
 
 .result-overlay {
   position: fixed;
   inset: 0;
   z-index: 50;
   background: rgb(0 0 0 / 45%);
+  backdrop-filter: blur(4px);
   display: grid;
   place-items: center;
   padding: 16px;
@@ -175,10 +223,14 @@
 .result-card {
   max-width: 560px;
   width: 100%;
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
 }
 
 .result-card h2 {
   margin: 0;
+  font-size: 1.8rem;
+  letter-spacing: -0.04em;
 }
 
 @media (max-width: 640px) {

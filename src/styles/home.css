@@ -1,0 +1,435 @@
+/* ---------- Main page ---------- */
+
+.home {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.home-tagline {
+  margin: 4px 0 0;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+
+/* Daily hero: the highlighted card */
+.daily-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(260px, 1fr);
+  gap: 28px;
+  padding: 36px;
+  min-height: 380px;
+  background: radial-gradient(140% 120% at 0% 0%, #2c2c34 0%, #0b0b0c 60%);
+}
+
+.daily-hero-glow {
+  position: absolute;
+  inset: auto -20% -60% 30%;
+  height: 120%;
+  background: var(--rainbow);
+  filter: blur(90px);
+  opacity: 0.35;
+  pointer-events: none;
+  animation: glow-drift 12s ease-in-out infinite alternate;
+}
+
+@keyframes glow-drift {
+  from {
+    transform: translateX(-6%) rotate(0deg);
+  }
+  to {
+    transform: translateX(6%) rotate(25deg);
+  }
+}
+
+.daily-hero-main {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.daily-hero-meta {
+  gap: 10px;
+  font-size: 0.85rem;
+}
+
+/* "daily" label sits above the route, a step smaller than it */
+.daily-hero-label {
+  margin: 0;
+  font-size: clamp(1.6rem, 3vw, 2.2rem);
+  font-weight: 600;
+  letter-spacing: -0.05em;
+  line-height: 1;
+  color: var(--ink-muted);
+}
+
+.daily-hero-path {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.15em 0.3em;
+  margin: 0;
+  font-size: clamp(2.4rem, 5.4vw, 4.4rem);
+  font-weight: 600;
+  letter-spacing: -0.055em;
+  line-height: 0.98;
+  overflow-wrap: anywhere;
+}
+
+.daily-hero-arrow {
+  width: 0.7em;
+  height: 0.7em;
+  color: var(--ink-muted);
+  vertical-align: middle;
+}
+
+.daily-hero-target {
+  background: linear-gradient(90deg, #ffb340, #ff4f8b 45%, #a77bff);
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+}
+
+.daily-hero-blurb {
+  margin: 0;
+  max-width: 40ch;
+}
+
+/* Two stacked article images; the start card overlaps the target card. */
+.daily-hero-art {
+  position: relative;
+  min-height: 300px;
+}
+
+.daily-art {
+  position: absolute;
+  margin: 0;
+  width: min(62%, 240px);
+  aspect-ratio: 4 / 5;
+  border-radius: 20px;
+  overflow: hidden;
+  background: linear-gradient(140deg, #34343c, #18181b);
+  border: 1px solid rgb(255 255 255 / 14%);
+  box-shadow: 0 24px 50px rgb(0 0 0 / 55%);
+  transition: transform 0.3s;
+}
+
+.daily-art img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.daily-art-fallback {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  font-size: 5rem;
+  font-weight: 600;
+  color: rgb(255 255 255 / 30%);
+}
+
+.daily-art figcaption {
+  position: absolute;
+  left: 10px;
+  bottom: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgb(0 0 0 / 60%);
+  backdrop-filter: blur(6px);
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.daily-art-target {
+  right: 4%;
+  top: 2%;
+  transform: rotate(6deg);
+}
+
+.daily-art-start {
+  left: 4%;
+  bottom: 2%;
+  transform: rotate(-7deg);
+  z-index: 1;
+}
+
+.daily-hero:hover .daily-art-target {
+  transform: rotate(8deg) translate(6px, -4px);
+}
+
+.daily-hero:hover .daily-art-start {
+  transform: rotate(-9deg) translate(-6px, 4px);
+}
+
+.daily-hero-actions {
+  margin-top: auto;
+  gap: 14px;
+}
+
+.daily-cta-ring {
+  border-radius: 999px;
+}
+
+.daily-cta {
+  box-shadow: 0 10px 30px rgb(255 255 255 / 12%);
+}
+
+.daily-streak {
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.daily-streak .icon {
+  color: #ff7a00;
+}
+
+.daily-hero-score {
+  position: relative;
+  padding: 16px 18px;
+  border-radius: 18px;
+  background: rgb(255 255 255 / 5%);
+  border: 1px solid rgb(255 255 255 / 10%);
+  color: #fff;
+  backdrop-filter: blur(6px);
+}
+
+/* Game tiles */
+.home-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.game-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 250px;
+}
+
+.game-tile p {
+  margin: 0;
+}
+
+.game-tile > .btn {
+  align-self: flex-start;
+}
+
+.game-tile-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.game-tile-head h2,
+.game-tile-head h3 {
+  margin: 0;
+  flex: 1;
+  letter-spacing: -0.04em;
+}
+
+.game-tile-head h2 {
+  font-size: 1.7rem;
+}
+
+.game-tile-head h3 {
+  font-size: 1.15rem;
+}
+
+.game-tile-stats {
+  gap: 22px;
+}
+
+.segmented {
+  display: inline-flex;
+  align-self: flex-start;
+  padding: 3px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 8%);
+}
+
+.segmented button {
+  padding: 6px 14px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink-muted);
+  font: inherit;
+  font-weight: 600;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.segmented button.active {
+  background: #fff;
+  color: #0b0b0c;
+}
+
+/* Sections */
+.home-section {
+  margin-top: 16px;
+}
+
+.home-section-head {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.home-section-head h2 {
+  margin: 0;
+  font-size: 1.8rem;
+  letter-spacing: -0.04em;
+}
+
+.home-section-head a {
+  margin-left: auto;
+  text-decoration: none;
+}
+
+/* Challenges */
+.challenge-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 14px;
+}
+
+.challenge-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 190px;
+  padding: 18px;
+  text-decoration: none;
+  box-shadow: var(--shadow);
+  transition:
+    transform 0.15s,
+    box-shadow 0.15s;
+}
+
+.challenge-tile:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--shadow-lg);
+}
+
+.challenge-tile p {
+  margin: 0;
+}
+
+.challenge-tile-foot {
+  gap: 8px;
+}
+
+.challenge-play {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 600;
+}
+
+/* Recent games */
+.recent-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.recent-list li + li {
+  border-top: 1px solid var(--border);
+}
+
+.recent-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto auto auto 52px;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 18px;
+  text-decoration: none;
+}
+
+.recent-row:hover {
+  background: var(--surface-2);
+}
+
+.recent-route {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.recent-acc {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* How it works */
+.how-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.how-steps li {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px;
+  border-radius: var(--radius);
+  background: var(--surface-2);
+}
+
+@media (max-width: 900px) {
+  .daily-hero {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 24px;
+  }
+
+  .daily-hero-art {
+    min-height: 250px;
+    order: -1;
+  }
+
+  .home-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .game-tile {
+    min-height: 0;
+  }
+
+  .how-steps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .recent-row {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+  }
+
+  .recent-row > :nth-child(2),
+  .recent-row > :nth-child(5),
+  .recent-row > :nth-child(6) {
+    display: none;
+  }
+}
+
+@media (max-width: 480px) {
+  .how-steps {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

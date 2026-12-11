@@ -1,52 +1,76 @@
+/* WikiGame+ design system: white page, near-black game cards, pill buttons, vivid icon tiles. */
+
 :root {
-  --bg: #f7f7f5;
+  --bg: #ffffff;
   --surface: #ffffff;
-  --surface-2: #f0f0ec;
-  --fg: #1d1d1f;
-  --muted: #6b6b70;
-  --border: #dedcd6;
-  --accent: #3b5bdb;
+  --surface-2: #f3f3f1;
+  --fg: #0b0b0c;
+  --muted: #6e6e73;
+  --border: #e7e7e4;
+  --accent: #2b5cff;
   --accent-fg: #ffffff;
-  --good: #2f9e44;
-  --warn: #e8a400;
-  --bad: #e03131;
-  --c1: #3b5bdb;
-  --c2: #f08c00;
-  --c3: #2f9e44;
-  --c4: #ae3ec9;
-  --c5: #1098ad;
-  --c6: #e03131;
-  --grade-best: #2f9e44;
-  --grade-good: #74b816;
-  --grade-unclear: #868e96;
-  --grade-inaccuracy: #f2b705;
-  --grade-mistake: #f76707;
-  --grade-blunder: #e03131;
-  --grade-missed-win: #c2255c;
-  --radius: 10px;
-  --shadow: 0 1px 2px rgb(0 0 0 / 6%), 0 4px 16px rgb(0 0 0 / 5%);
-  --font: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --good: #12b85a;
+  --warn: #f5a400;
+  --bad: #ff3b4f;
+  --c1: #2b5cff;
+  --c2: #ff7a00;
+  --c3: #12b85a;
+  --c4: #8b5cff;
+  --c5: #00b3c4;
+  --c6: #ff2e63;
+  --grade-best: #12b85a;
+  --grade-good: #7ccf2f;
+  --grade-unclear: #9a9aa0;
+  --grade-inaccuracy: #f5b400;
+  --grade-mistake: #ff7a00;
+  --grade-blunder: #ff3b4f;
+  --grade-missed-win: #d6246e;
+
+  /* Dark game cards */
+  --ink: #0b0b0c;
+  --ink-2: #19191c;
+  --ink-fg: #ffffff;
+  --ink-muted: #a1a1a8;
+  --ink-border: rgb(255 255 255 / 10%);
+
+  /* Icon tile gradients */
+  --t-blue: linear-gradient(140deg, #5b9dff, #2b5cff);
+  --t-pink: linear-gradient(140deg, #ff6fa3, #ff2e63);
+  --t-orange: linear-gradient(140deg, #ffc24d, #ff7a00);
+  --t-teal: linear-gradient(140deg, #4ff0d4, #00a99b);
+  --t-purple: linear-gradient(140deg, #a77bff, #5b2bff);
+  --t-green: linear-gradient(140deg, #5df08f, #0faa52);
+  --t-red: linear-gradient(140deg, #ff7a7a, #e0243a);
+  --t-yellow: linear-gradient(140deg, #ffe066, #f5b400);
+  --t-cyan: linear-gradient(140deg, #6fe3ff, #0091d5);
+  --t-slate: linear-gradient(140deg, #9aa3b5, #4b5366);
+  --rainbow: conic-gradient(from 180deg, #ff4f8b, #ffb340, #ffe066, #3ee07a, #4ff0d4, #4f8cff, #a77bff, #ff4f8b);
+
+  --radius: 22px;
+  --radius-sm: 14px;
+  --shadow: 0 1px 2px rgb(0 0 0 / 4%), 0 8px 24px rgb(0 0 0 / 6%);
+  --shadow-lg: 0 24px 60px rgb(0 0 0 / 18%);
+  --font: 'Geist', -apple-system, 'Segoe UI', Inter, system-ui, sans-serif;
+  --mono: 'Geist Mono', ui-monospace, 'SFMono-Regular', Consolas, monospace;
   --serif: 'Linux Libertine', Georgia, 'Times New Roman', serif;
-  color-scheme: light dark;
+  color-scheme: light;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #131416;
-    --surface: #1c1d21;
-    --surface-2: #25272c;
-    --fg: #ececec;
-    --muted: #9a9aa2;
-    --border: #33353b;
-    --accent: #748ffc;
-    --accent-fg: #0b0c0e;
-    --c1: #748ffc;
-    --c2: #ffa94d;
-    --c3: #69db7c;
-    --c4: #da77f2;
-    --c5: #3bc9db;
-    --c6: #ff6b6b;
+    --bg: #0a0a0b;
+    --surface: #141416;
+    --surface-2: #1d1d20;
+    --fg: #f4f4f5;
+    --muted: #9b9ba3;
+    --border: #26262a;
+    --accent: #6f95ff;
+    --accent-fg: #0a0a0b;
+    --ink: #161618;
+    --ink-2: #222226;
     --shadow: 0 1px 2px rgb(0 0 0 / 40%);
+    --shadow-lg: 0 24px 60px rgb(0 0 0 / 60%);
+    color-scheme: dark;
   }
 }
 
@@ -59,74 +83,75 @@ body {
   background: var(--bg);
   color: var(--fg);
   font-family: var(--font);
+  font-size: 15px;
   line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
 }
 
 a {
-  color: var(--accent);
+  color: inherit;
 }
 
 h1,
 h2,
 h3 {
-  line-height: 1.2;
+  line-height: 1.1;
+  font-weight: 600;
+  letter-spacing: -0.03em;
 }
 
-/* ---------- Layout ---------- */
+h1 {
+  font-size: clamp(2rem, 4vw, 2.8rem);
+}
 
-.topnav {
+/* ---------- Top bar ---------- */
+
+.topbar {
   display: flex;
   align-items: center;
-  gap: 24px;
-  padding: 10px 24px;
-  background: var(--surface);
-  border-bottom: 1px solid var(--border);
+  gap: 16px;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 18px 24px;
 }
 
-.topnav .brand {
-  font-weight: 800;
-  font-size: 1.15rem;
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  font-size: 1.05rem;
+  letter-spacing: -0.02em;
   color: var(--fg);
   text-decoration: none;
 }
 
-.topnav .plus {
+.brand .plus {
   color: var(--accent);
 }
 
-.topnav nav {
-  display: flex;
-  gap: 4px;
-  flex: 1;
-  flex-wrap: wrap;
-}
-
-.topnav nav a,
-.account-link {
-  padding: 6px 12px;
-  border-radius: 8px;
+.topbar-link {
   color: var(--muted);
   text-decoration: none;
   font-weight: 500;
 }
 
-.topnav nav a.active,
-.topnav nav a:hover,
-.account-link:hover {
-  background: var(--surface-2);
+.topbar-link:hover {
   color: var(--fg);
 }
 
+/* ---------- Layout ---------- */
+
 .page {
-  max-width: 1100px;
+  max-width: 1120px;
   margin: 0 auto;
-  padding: 24px;
+  padding: 8px 24px 64px;
 }
 
 .page-narrow {
   max-width: 760px;
   margin: 0 auto;
-  padding: 24px;
+  padding: 8px 24px 64px;
 }
 
 .row {
@@ -145,7 +170,7 @@ h3 {
 .stack {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 14px;
 }
 
 .spacer {
@@ -160,13 +185,28 @@ h3 {
   font-size: 0.85rem;
 }
 
-/* ---------- Components ---------- */
+.error {
+  color: var(--bad);
+}
+
+.footer {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 24px;
+  color: var(--muted);
+  font-size: 0.8rem;
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+/* ---------- Cards ---------- */
 
 .card {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  padding: 16px 20px;
+  padding: 20px 22px;
   box-shadow: var(--shadow);
 }
 
@@ -175,52 +215,159 @@ h3 {
   margin-top: 0;
 }
 
+/* Near-black game card (dialed-style) */
+.card-dark {
+  position: relative;
+  background: radial-gradient(120% 90% at 0% 0%, #2a2a30 0%, var(--ink) 55%);
+  color: var(--ink-fg);
+  border: 1px solid var(--ink-border);
+  border-radius: var(--radius);
+  padding: 24px;
+  box-shadow: var(--shadow-lg);
+  overflow: hidden;
+}
+
+.card-dark .muted,
+.card-dark .label {
+  color: var(--ink-muted);
+}
+
+.card-dark a:not(.btn) {
+  color: var(--ink-fg);
+}
+
+/* Colored rounded-square icon tile */
+.icon-tile {
+  display: inline-grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  color: #fff;
+  background: var(--tile, var(--t-blue));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 25%);
+  flex-shrink: 0;
+}
+
+.icon-tile.lg {
+  width: 52px;
+  height: 52px;
+  border-radius: 15px;
+}
+
+/* ---------- Buttons ---------- */
+
 .btn {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 8px 16px;
-  border-radius: 8px;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 18px;
+  border-radius: 999px;
   border: 1px solid var(--border);
   background: var(--surface);
   color: var(--fg);
   font: inherit;
   font-weight: 600;
+  font-size: 0.92rem;
+  letter-spacing: -0.01em;
   cursor: pointer;
   text-decoration: none;
+  transition:
+    transform 0.12s,
+    background 0.12s,
+    box-shadow 0.12s;
 }
 
 .btn:hover:not(:disabled) {
   background: var(--surface-2);
 }
 
+.btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
 .btn:disabled {
-  opacity: 0.5;
+  opacity: 0.45;
   cursor: not-allowed;
 }
 
 .btn-primary {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--accent-fg);
+  background: var(--fg);
+  border-color: var(--fg);
+  color: var(--bg);
 }
 
 .btn-primary:hover:not(:disabled) {
-  background: var(--accent);
-  filter: brightness(1.1);
+  background: var(--fg);
+  box-shadow: 0 6px 18px rgb(0 0 0 / 18%);
+}
+
+/* White pill on dark cards */
+.btn-light {
+  background: #fff;
+  border-color: #fff;
+  color: #0b0b0c;
+}
+
+.btn-light:hover:not(:disabled) {
+  background: #f0f0f0;
+}
+
+.btn-ghost-light {
+  background: transparent;
+  border-color: rgb(255 255 255 / 25%);
+  color: #fff;
+}
+
+.btn-ghost-light:hover:not(:disabled) {
+  background: rgb(255 255 255 / 8%);
 }
 
 .btn-danger {
   color: var(--bad);
 }
 
+.btn-lg {
+  padding: 14px 26px;
+  font-size: 1rem;
+}
+
+/* Rainbow-ringed highlight (daily) */
+.rainbow-ring {
+  position: relative;
+  isolation: isolate;
+}
+
+.rainbow-ring::before {
+  content: '';
+  position: absolute;
+  inset: -3px;
+  border-radius: inherit;
+  background: var(--rainbow);
+  z-index: -1;
+  animation: ring-spin 6s linear infinite;
+  filter: saturate(1.2);
+}
+
+@keyframes ring-spin {
+  to {
+    filter: saturate(1.2) hue-rotate(360deg);
+  }
+}
+
 .pill {
   display: inline-block;
-  padding: 2px 10px;
+  padding: 3px 10px;
   border-radius: 999px;
   background: var(--surface-2);
-  font-size: 0.8rem;
+  font-size: 0.78rem;
   font-weight: 600;
+}
+
+.card-dark .pill {
+  background: rgb(255 255 255 / 10%);
+  color: var(--ink-fg);
 }
 
 .stat {
@@ -229,19 +376,17 @@ h3 {
 }
 
 .stat .value {
-  font-size: 1.6rem;
-  font-weight: 800;
+  font-size: 1.7rem;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
 }
 
 .stat .label {
-  font-size: 0.75rem;
+  font-size: 0.72rem;
   text-transform: uppercase;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.06em;
   color: var(--muted);
-}
-
-.error {
-  color: var(--bad);
 }
 
 input[type='text'],
@@ -250,16 +395,26 @@ input[type='search'],
 select,
 textarea {
   font: inherit;
-  padding: 8px 10px;
-  border-radius: 8px;
+  padding: 10px 14px;
+  border-radius: 12px;
   border: 1px solid var(--border);
   background: var(--surface);
   color: var(--fg);
 }
 
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+.btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
 label {
   cursor: pointer;
 }
+
+/* ---------- Grades ---------- */
 
 .grade-best { --grade: var(--grade-best); }
 .grade-good { --grade: var(--grade-good); }
@@ -271,14 +426,16 @@ label {
 
 .grade-badge {
   display: inline-block;
-  padding: 1px 8px;
-  border-radius: 6px;
+  padding: 2px 9px;
+  border-radius: 999px;
   background: var(--grade);
   color: #fff;
-  font-size: 0.75rem;
+  font-size: 0.74rem;
   font-weight: 700;
   white-space: nowrap;
 }
+
+/* ---------- Feedback ---------- */
 
 .spinner {
   width: 18px;
@@ -305,7 +462,7 @@ label {
 
 .progress > div {
   height: 100%;
-  background: var(--accent);
+  background: var(--fg);
   transition: width 0.3s;
 }
 
@@ -317,23 +474,13 @@ label {
   flex-shrink: 0;
 }
 
-.topnav .brand {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-
 .brand-icon {
   color: var(--accent);
 }
 
 .intro-title {
   margin: 0;
-  gap: 10px;
-}
-
-.intro-title .icon {
-  color: var(--accent);
+  gap: 12px;
 }
 
 .result-title {
@@ -350,4 +497,67 @@ label {
 
 .result-abandoned .icon {
   color: var(--muted);
+}
+
+/* ---------- Daily score curve ---------- */
+
+.daily-score {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.daily-score-head {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.daily-score-value {
+  font-size: 3.4rem;
+  font-weight: 600;
+  letter-spacing: -0.05em;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.daily-score-max {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.card-dark .daily-score-max,
+.card-dark .daily-score-rank,
+.card-dark .daily-score-note {
+  color: var(--ink-muted);
+}
+
+.daily-score-rank {
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.daily-score-note {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.score-curve {
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.score-curve-you {
+  fill: currentColor;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.score-curve-axis {
+  fill: currentColor;
+  opacity: 0.45;
+  font-size: 11px;
 }
