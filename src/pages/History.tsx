@@ -25,7 +25,7 @@ const STATUS_LABEL: Record<GameStatus, string> = {
 export function modeLabel(game: Game): string {
   if (game.mode === 'challenge') {
     const preset = CHALLENGES.find((c) => c.id === game.challengeId);
-    return preset ? `${preset.icon} ${preset.name}` : 'Challenge';
+    return preset ? preset.name : 'Challenge';
   }
   if (game.mode === 'daily' && game.boardId?.startsWith('daily-')) return `Daily · ${game.boardId.slice(6)}`;
   if (game.mode === 'daily') return 'Daily (replay)';

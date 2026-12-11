@@ -1,4 +1,5 @@
 import { createBrowserRouter, NavLink, Outlet, RouterProvider } from 'react-router';
+import { Icon } from './components/Icon';
 import { useAuth } from './lib/firebase/useAuth';
 import { Challenges } from './pages/Challenges';
 import { Custom } from './pages/Custom';
@@ -12,7 +13,10 @@ function Layout() {
     <div className="app">
       <header className="topnav">
         <NavLink to="/" className="brand">
-          🧭 WikiGame<span className="plus">+</span>
+          <Icon name="globe" size={22} className="brand-icon" />
+          <span>
+            WikiGame<span className="plus">+</span>
+          </span>
         </NavLink>
         <nav>
           <NavLink to="/daily">Daily</NavLink>

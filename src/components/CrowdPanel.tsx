@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { fetchBoardResults, cappedPath, hopsValid, optimalClicks, type BoardResult } from '../lib/firebase/boards';
 import { firebaseConfigured } from '../lib/firebase/client';
+import { Icon } from './Icon';
 import { crowdStats, OTHER, type CrowdResult, type CrowdStats, type HistBin } from '../lib/firebase/crowd';
 import { useAuth } from '../lib/firebase/useAuth';
 import { formatDuration, formatPct } from '../lib/format';
@@ -212,7 +213,7 @@ export function CrowdPanel({ game, analysis }: { game: Game; analysis: Analysis 
         <h2>Crowd</h2>
         <span className="spacer" />
         <button className="btn" onClick={() => setReload((n) => n + 1)} title="Reload results">
-          ↻ Refresh
+          <Icon name="refresh" size={14} /> Refresh
         </button>
       </div>
 
@@ -355,7 +356,7 @@ export function CrowdPanel({ game, analysis }: { game: Game; analysis: Analysis 
                       .filter(Boolean)
                       .join(', ')}
                   >
-                    ⚑
+                    <Icon name="alert" size={13} />
                   </span>
                 )}
               </li>

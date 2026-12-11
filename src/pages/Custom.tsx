@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { Icon } from '../components/Icon';
 import { useNavigate, useSearchParams } from 'react-router';
 import { RuleEditor } from '../components/RuleEditor';
 import { TitleSearch } from '../components/TitleSearch';
@@ -166,7 +167,7 @@ function CustomEditor({ seed }: { seed: string | null }) {
               <div className="row nowrap">
                 <TitleSearch id="custom-start" value={start} onChange={(v) => edit(() => setStart(v))} placeholder="e.g. Banana" autoFocus={!initial} />
                 <button type="button" className="btn icon-btn" title="Random start" aria-label="Random start" disabled={rolling !== null} onClick={() => roll('start')}>
-                  {rolling === 'start' ? <span className="spinner" /> : '🎲'}
+                  {rolling === 'start' ? <span className="spinner" /> : <Icon name="dice" />}
                 </button>
               </div>
             </div>
@@ -181,7 +182,7 @@ function CustomEditor({ seed }: { seed: string | null }) {
                   })
                 }
               >
-                ⇅ Swap
+                <Icon name="swap" size={14} /> Swap
               </button>
             </div>
             <div className="endpoint">
@@ -191,7 +192,7 @@ function CustomEditor({ seed }: { seed: string | null }) {
               <div className="row nowrap">
                 <TitleSearch id="custom-target" value={target} onChange={(v) => edit(() => setTarget(v))} placeholder="e.g. Philosophy" />
                 <button type="button" className="btn icon-btn" title="Random target" aria-label="Random target" disabled={rolling !== null} onClick={() => roll('target')}>
-                  {rolling === 'target' ? <span className="spinner" /> : '🎲'}
+                  {rolling === 'target' ? <span className="spinner" /> : <Icon name="dice" />}
                 </button>
               </div>
             </div>
@@ -233,10 +234,10 @@ function CustomEditor({ seed }: { seed: string | null }) {
           {problem && <p className="error small">{problem}</p>}
           <div className="row">
             <button type="button" className="btn btn-primary" disabled={busy} onClick={play}>
-              {busy ? <span className="spinner" /> : '▶'} Play
+              {busy ? <span className="spinner" /> : <Icon name="play" size={14} />} Play
             </button>
             <button type="button" className="btn" disabled={busy} onClick={copy}>
-              🔗 Copy share link
+              <Icon name="link" size={14} /> Copy share link
             </button>
           </div>
           {link && (

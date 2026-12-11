@@ -21,7 +21,7 @@ function title(game: Game): string {
     }
     case 'challenge': {
       const preset = CHALLENGES.find((c) => c.id === game.challengeId);
-      return preset ? `WikiGame+ Challenge: ${preset.icon} ${preset.name}` : 'WikiGame+ Challenge';
+      return preset ? `WikiGame+ Challenge: ${preset.name}` : 'WikiGame+ Challenge';
     }
     case 'custom':
       return 'WikiGame+ Custom';

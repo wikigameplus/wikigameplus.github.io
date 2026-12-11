@@ -308,3 +308,46 @@ label {
   background: var(--accent);
   transition: width 0.3s;
 }
+
+/* ---------- Icons ---------- */
+
+.icon {
+  display: inline-block;
+  vertical-align: -0.15em;
+  flex-shrink: 0;
+}
+
+.topnav .brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.brand-icon {
+  color: var(--accent);
+}
+
+.intro-title {
+  margin: 0;
+  gap: 10px;
+}
+
+.intro-title .icon {
+  color: var(--accent);
+}
+
+.result-title {
+  gap: 10px;
+}
+
+.result-won .icon {
+  color: var(--good);
+}
+
+.result-lost .icon {
+  color: var(--bad);
+}
+
+.result-abandoned .icon {
+  color: var(--muted);
+}

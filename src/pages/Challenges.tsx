@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Icon } from '../components/Icon';
 import { Link } from 'react-router';
 import { db } from '../lib/db';
 import { formatDuration } from '../lib/format';
@@ -63,7 +64,7 @@ export function Challenges() {
             <article key={c.id} className="card challenge-card">
               <div className="mode-head">
                 <span className="mode-icon" aria-hidden>
-                  {c.icon}
+                  <Icon name={c.icon} size={22} />
                 </span>
                 <h2>{c.name}</h2>
                 <span className={`pill diff-${c.difficulty}`}>{c.difficulty}</span>
@@ -87,7 +88,7 @@ export function Challenges() {
                   <span className="muted">…</span>
                 ) : rec?.best ? (
                   <Link to={`/analysis/${rec.best.id}`} title="Open the analysis of your best run">
-                    🏅 Best: {rec.best.moves.length} click{rec.best.moves.length === 1 ? '' : 's'} in {formatDuration(rec.best.activeMs)}
+                    <Icon name="trophy" size={14} /> Best: {rec.best.moves.length} click{rec.best.moves.length === 1 ? '' : 's'} in {formatDuration(rec.best.activeMs)}
                     <span className="muted">
                       {' '}
                       · {rec.wins}/{rec.played} won
@@ -102,7 +103,7 @@ export function Challenges() {
                 )}
               </div>
               <Link className="btn btn-primary" to={`/play?challenge=${c.id}`}>
-                ▶ Play
+                <Icon name="play" size={14} /> Play
               </Link>
             </article>
           );

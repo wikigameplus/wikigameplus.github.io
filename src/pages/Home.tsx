@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Icon } from '../components/Icon';
 import { Link } from 'react-router';
 import { db } from '../lib/db';
 import { formatDuration } from '../lib/format';
@@ -64,7 +65,7 @@ export function Home() {
         <div className="card mode-card mode-daily">
           <div className="mode-head">
             <span className="mode-icon" aria-hidden>
-              📅
+              <Icon name="calendar" size={22} />
             </span>
             <h2>Daily</h2>
             <span className="pill">{today.band}</span>
@@ -72,7 +73,7 @@ export function Home() {
           <p className="muted">Same puzzle for everyone today. One ranked attempt, then compare your route with the crowd.</p>
           <div className="row streak">
             <span title="Current streak">
-              🔥 <strong>{streak?.current ?? '–'}</strong> day{streak?.current === 1 ? '' : 's'}
+              <Icon name="flame" /> <strong>{streak?.current ?? '–'}</strong> day{streak?.current === 1 ? '' : 's'}
             </span>
             <span className="muted small">best {streak?.best ?? '–'}</span>
           </div>
@@ -85,7 +86,7 @@ export function Home() {
         <div className="card mode-card">
           <div className="mode-head">
             <span className="mode-icon" aria-hidden>
-              🎲
+              <Icon name="dice" size={22} />
             </span>
             <h2>Standard</h2>
           </div>
@@ -115,7 +116,7 @@ export function Home() {
         <div className="card mode-card">
           <div className="mode-head">
             <span className="mode-icon" aria-hidden>
-              🏆
+              <Icon name="trophy" size={22} />
             </span>
             <h2>Challenges</h2>
           </div>
@@ -123,7 +124,9 @@ export function Home() {
             {CHALLENGES.length} rule twists: no Back button, no find-in-page, forbidden countries, exactly six clicks…
           </p>
           <p className="challenge-icons" aria-hidden>
-            {CHALLENGES.map((c) => c.icon).join(' ')}
+            {CHALLENGES.map((c) => (
+              <Icon key={c.id} name={c.icon} />
+            ))}
           </p>
           <span className="spacer" />
           <Link className="btn" to="/challenges">
@@ -134,7 +137,7 @@ export function Home() {
         <div className="card mode-card">
           <div className="mode-head">
             <span className="mode-icon" aria-hidden>
-              🛠️
+              <Icon name="wrench" size={22} />
             </span>
             <h2>Custom</h2>
           </div>

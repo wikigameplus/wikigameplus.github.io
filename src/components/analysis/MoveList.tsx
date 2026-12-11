@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { Icon, type IconName } from '../Icon';
 import { formatDist } from '../../lib/format';
 import { REGION_LABELS } from '../../lib/rules';
 import type { Alternative, Analysis, Game, Move, MoveAnalysis } from '../../types';
@@ -23,22 +24,22 @@ function AlternativeLine({ alt, goal }: { alt: Alternative; goal: string }) {
 }
 
 function Flags({ move, ma }: { move: Move; ma: MoveAnalysis | undefined }) {
-  const flags: { label: string; cls: string; title: string }[] = [];
-  if (move.viaBack) flags.push({ label: '↩ Back', cls: '', title: 'Went back to the previous page' });
-  if (ma?.loop && !move.viaBack) flags.push({ label: '⟲ Loop', cls: 'warn', title: 'Landed on a page already visited' });
-  if (move.findUsed) flags.push({ label: '🔍 Find used', cls: '', title: 'Used find-in-page on this page' });
-  if (move.findBlocked) flags.push({ label: `🔍 Find blocked ×${move.findBlocked}`, cls: 'warn', title: 'Tried find-in-page while it was disabled' });
-  if (move.hidden) flags.push({ label: '👁 Tab hidden', cls: 'warn', title: 'The tab was hidden while on this page' });
-  if (ma && !ma.hopValid) flags.push({ label: '⚠ Invalid hop', cls: 'bad', title: 'The clicked link was not found on the page' });
+  const flags: { icon: IconName; label: string; cls: string; title: string }[] = [];
+  if (move.viaBack) flags.push({ icon: 'undo', label: 'Back', cls: '', title: 'Went back to the previous page' });
+  if (ma?.loop && !move.viaBack) flags.push({ icon: 'refresh', label: 'Loop', cls: 'warn', title: 'Landed on a page already visited' });
+  if (move.findUsed) flags.push({ icon: 'search', label: 'Find used', cls: '', title: 'Used find-in-page on this page' });
+  if (move.findBlocked) flags.push({ icon: 'search', label: `Find blocked ×${move.findBlocked}`, cls: 'warn', title: 'Tried find-in-page while it was disabled' });
+  if (move.hidden) flags.push({ icon: 'eye-off', label: 'Tab hidden', cls: 'warn', title: 'The tab was hidden while on this page' });
+  if (ma && !ma.hopValid) flags.push({ icon: 'alert', label: 'Invalid hop', cls: 'bad', title: 'The clicked link was not found on the page' });
   if (ma?.targetWasLinked) {
-    flags.push({ label: `🎯 Missed win: ${ma.goal} was linked on this page`, cls: 'bad', title: 'One click would have reached the goal' });
+    flags.push({ icon: 'target', label: `Missed win: ${ma.goal} was linked on this page`, cls: 'bad', title: 'One click would have reached the goal' });
   }
   if (!flags.length) return null;
   return (
     <div className="row an-flags">
       {flags.map((f) => (
         <span key={f.label} className={`an-flag ${f.cls}`} title={f.title}>
-          {f.label}
+          <Icon name={f.icon} size={13} /> {f.label}
         </span>
       ))}
     </div>
@@ -76,7 +77,7 @@ function MoveRow({
         <div className="an-move-body">
           <div className="row an-move-title">
             <span>
-              {move.from} <span className="muted">→</span> {move.viaBack ? '↩ ' : ''}
+              {move.from} <span className="muted">→</span> {move.viaBack ? <Icon name="undo" size={14} /> : null}{' '}
               <strong>{move.to}</strong>
             </span>
             {ma ? <GradeBadge grade={ma.grade} /> : null}
@@ -94,7 +95,7 @@ function MoveRow({
                 </span>
               </>
             ) : null}
-            <span title="Time on the page before clicking">⏱ {formatSeconds(move.dwellMs)}</span>
+            <span title="Time on the page before clicking"><Icon name="clock" size={13} /> {formatSeconds(move.dwellMs)}</span>
             {where ? <span>{where}</span> : null}
           </div>
           <Flags move={move} ma={ma} />
@@ -103,7 +104,7 @@ function MoveRow({
       {ma && !move.viaBack ? (
         <div className="an-move-more">
           <button className="an-link-btn small" onClick={onToggle}>
-            {expanded ? '▾' : '▸'}{' '}
+            <Icon name={expanded ? 'chevron-down' : 'chevron-right'} size={14} />{' '}
             {ma.alternatives.length ? `${ma.alternatives.length} better link${ma.alternatives.length > 1 ? 's' : ''}` : 'Alternatives'}
           </button>
           {expanded ? (
@@ -169,7 +170,7 @@ export function MoveList({ game, analysis, step, onStep }: { game: Game; analysi
         ))}
         <li className={`an-move an-move-final${step === last ? ' selected' : ''}`}>
           <div className="an-move-main" role="button" tabIndex={0} onClick={() => onStep(last)} onKeyDown={(e) => e.key === 'Enter' && onStep(last)}>
-            <span className="an-move-no">{game.status === 'won' ? '🏁' : '■'}</span>
+            <span className="an-move-no">{game.status === 'won' ? <Icon name="target" size={16} /> : <Icon name="x-circle" size={16} />}</span>
             <div className="an-move-body">
               <strong>{game.path[last]}</strong>
               <span className="small muted">

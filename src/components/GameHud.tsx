@@ -1,15 +1,16 @@
 import { useEffect, useState } from 'react';
+import { Icon, type IconName } from './Icon';
 import { formatDuration } from '../lib/format';
 import type { Summary } from '../lib/wiki/api';
 import { elapsedMs, goalsOf, useGame } from '../store/game';
 import type { Dist } from '../types';
 
-function hintLabel(d: Dist | null): { text: string; cls: string } | null {
+function hintLabel(d: Dist | null): { text: string; icon: IconName; cls: string } | null {
   if (!d) return null;
-  if (d.max === 1) return { text: '🔥 One click away', cls: 'hot' };
-  if (d.max === 2) return { text: '♨️ Warm — 2 clicks', cls: 'warm' };
-  if (d.min >= 3) return { text: '❄️ Cold — 3+ clicks', cls: 'cold' };
-  return { text: '🌫️ Unclear', cls: 'cold' };
+  if (d.max === 1) return { text: 'One click away', icon: 'flame', cls: 'hot' };
+  if (d.max === 2) return { text: 'Warm — 2 clicks', icon: 'thermometer', cls: 'warm' };
+  if (d.min >= 3) return { text: 'Cold — 3+ clicks', icon: 'snowflake', cls: 'cold' };
+  return { text: 'Unclear', icon: 'help', cls: 'cold' };
 }
 
 interface Props {
@@ -52,7 +53,7 @@ export function GameHud({ targetSummary, onBack, onGiveUp }: Props) {
           {goals.map((g, i) => (
             <span key={g} className={`hud-goal${i < goalIdx ? ' done' : ''}${i === goalIdx ? ' current' : ''}`}>
               <span className="arrow">→</span>
-              {i < goals.length - 1 ? '🚩 ' : '🎯 '}
+              <Icon name={i < goals.length - 1 ? 'flag' : 'target'} size={16} />
               <span className="hud-goal-title">{g}</span>
               {i === goals.length - 1 && targetSummary && (
                 <span className="hud-target-card card">
@@ -66,7 +67,11 @@ export function GameHud({ targetSummary, onBack, onGiveUp }: Props) {
           ))}
         </div>
         <div className="spacer" />
-        {h && <span className={`hud-hint ${h.cls}`}>{h.text}</span>}
+        {h && (
+          <span className={`hud-hint ${h.cls}`}>
+            <Icon name={h.icon} size={15} /> {h.text}
+          </span>
+        )}
         <div className="stat hud-stat">
           <span className="value">
             {clicks}
@@ -82,7 +87,7 @@ export function GameHud({ targetSummary, onBack, onGiveUp }: Props) {
         {loading && <span className="spinner" aria-label="Loading" />}
         {rules.back && (
           <button className="btn" onClick={onBack} disabled={loading || stack.length < 2 || game.status !== 'playing'}>
-            ← Back
+            <Icon name="arrow-left" size={14} /> Back
           </button>
         )}
         <button className="btn btn-danger" onClick={onGiveUp} disabled={game.status !== 'playing'}>

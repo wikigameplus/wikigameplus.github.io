@@ -290,8 +290,13 @@
 }
 
 .mode-icon {
-  font-size: 1.6rem;
-  line-height: 1;
+  display: inline-grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
 }
 
 /* ---------- Home ---------- */
@@ -374,8 +379,10 @@
 }
 
 .challenge-icons {
-  font-size: 1.2rem;
-  letter-spacing: 2px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  color: var(--muted);
 }
 
 .recent h2 {

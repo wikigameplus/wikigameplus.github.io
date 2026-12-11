@@ -35,7 +35,7 @@ export function DistanceChart({ game, analysis, step, onStep }: { game: Game; an
 
     const checkpoints = ds.flatMap((_, k) =>
       k > 0 && analysis.goals[k] !== analysis.goals[k - 1]
-        ? [{ xAxis: String(k), label: { formatter: `✓ ${game.path[k]}`, color: t.muted }, lineStyle: { color: t.good } }]
+        ? [{ xAxis: String(k), label: { formatter: game.path[k], color: t.muted }, lineStyle: { color: t.good } }]
         : [],
     );
 

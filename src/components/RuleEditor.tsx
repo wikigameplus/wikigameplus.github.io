@@ -1,5 +1,6 @@
 import { useId, useState } from 'react';
 import { REGION_LABELS } from '../lib/rules';
+import { Icon } from './Icon';
 import { normalizeTitle } from '../lib/wiki/api';
 import { ALL_REGIONS, type LinkRegion, type Ruleset } from '../types';
 import { TitleSearch } from './TitleSearch';
@@ -225,15 +226,15 @@ export function TitleChips({
               {ordered && (
                 <>
                   <button type="button" aria-label={`Move ${t} up`} disabled={i === 0} onClick={() => move(i, i - 1)}>
-                    ↑
+                    <Icon name="arrow-up" size={14} />
                   </button>
                   <button type="button" aria-label={`Move ${t} down`} disabled={i === items.length - 1} onClick={() => move(i, i + 1)}>
-                    ↓
+                    <Icon name="arrow-down" size={14} />
                   </button>
                 </>
               )}
               <button type="button" aria-label={`Remove ${t}`} onClick={() => onChange(items.filter((_, j) => j !== i))}>
-                ✕
+                <Icon name="x" size={14} />
               </button>
             </li>
           ))}
@@ -260,7 +261,7 @@ function CategoryChips({ items, onChange, inputId }: { items: string[]; onChange
             <li key={c} className="chip">
               <span className="chip-text">{c}</span>
               <button type="button" aria-label={`Remove ${c}`} onClick={() => onChange(items.filter((_, j) => j !== i))}>
-                ✕
+                <Icon name="x" size={14} />
               </button>
             </li>
           ))}

@@ -1,5 +1,6 @@
 import { formatDist } from '../../lib/format';
 import type { Analysis, Game } from '../../types';
+import { Icon } from '../Icon';
 import { clicksWord, type StepProps, WikiLink } from './common';
 
 /** Clicks the player actually needed from path index k to reach that step's goal, or null if never reached. */
@@ -67,7 +68,7 @@ export function OptimalPaths({ game, analysis, step, onStep }: { game: Game; ana
                 <td>{title}</td>
                 <td className="muted">{analysis.goals[k]}</td>
                 <td>
-                  {formatDist(d)} {d.max === 0 ? '🎯' : ''}
+                  {formatDist(d)} {d.max === 0 ? <Icon name="target" size={13} /> : null}
                 </td>
                 <td className={over ? 'an-over' : ''}>{taken === null ? '—' : taken}</td>
               </tr>

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
+import { Icon } from './Icon';
 
 interface Props {
   root: RefObject<HTMLElement | null>;
@@ -82,9 +83,9 @@ export function FindBar({ root, onClose, onUsed }: Props) {
         }}
       />
       <span className="muted small">{query.length < 2 ? '' : ranges.length ? `${current + 1}/${ranges.length}` : 'No matches'}</span>
-      <button className="btn" onClick={() => step(-1)} disabled={!ranges.length} aria-label="Previous match">↑</button>
-      <button className="btn" onClick={() => step(1)} disabled={!ranges.length} aria-label="Next match">↓</button>
-      <button className="btn" onClick={onClose} aria-label="Close find">✕</button>
+      <button className="btn" onClick={() => step(-1)} disabled={!ranges.length} aria-label="Previous match"><Icon name="arrow-up" size={14} /></button>
+      <button className="btn" onClick={() => step(1)} disabled={!ranges.length} aria-label="Next match"><Icon name="arrow-down" size={14} /></button>
+      <button className="btn" onClick={onClose} aria-label="Close find"><Icon name="x" size={14} /></button>
     </div>
   );
 }

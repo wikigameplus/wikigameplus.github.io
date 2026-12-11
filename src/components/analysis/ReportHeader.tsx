@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
+import { Icon } from '../Icon';
 import { GRADE_LABEL, GRADE_ORDER } from '../../lib/analysis/grade';
 import { formatDate, formatDist, formatDuration, formatPct } from '../../lib/format';
 import { CHALLENGES, describeRules } from '../../lib/rules';
@@ -15,7 +16,7 @@ function modeLabel(game: Game): string {
       return game.boardId?.startsWith('daily-') ? `Daily ${game.boardId.slice(6)}` : 'Daily';
     case 'challenge': {
       const preset = CHALLENGES.find((c) => c.id === game.challengeId);
-      return preset ? `${preset.icon} ${preset.name}` : 'Challenge';
+      return preset ? preset.name : 'Challenge';
     }
     case 'custom':
       return game.boardId ? 'Custom (shared seed)' : 'Custom';
@@ -71,14 +72,14 @@ export function ReportHeader({ game, analysis }: { game: Game; analysis: Analysi
           <span key={cp} className="row an-route-cp">
             <span className="muted">→</span>
             <span className={`an-checkpoint${i < game.checkpointsHit ? ' an-checkpoint-hit' : ''}`} title="Checkpoint">
-              {i < game.checkpointsHit ? '✓ ' : '◇ '}
+              <Icon name={i < game.checkpointsHit ? 'check' : 'diamond'} size={14} />{' '}
               <WikiLink title={cp} />
             </span>
           </span>
         ))}
         <span className="muted">→</span>
         <strong>
-          🎯 <WikiLink title={puzzle.target} />
+          <Icon name="target" size={16} /> <WikiLink title={puzzle.target} />
         </strong>
       </div>
 
@@ -153,13 +154,13 @@ export function ReportHeader({ game, analysis }: { game: Game; analysis: Analysi
 
       <div className="row">
         <button className="btn btn-primary" onClick={replay}>
-          ↻ Replay same puzzle
+          <Icon name="refresh" size={14} /> Replay same puzzle
         </button>
         <button className="btn" onClick={() => void copy()}>
-          {copied === 'ok' ? '✓ Copied' : copied === 'fail' ? 'Copy failed' : '📋 Copy share text'}
+          {copied === 'ok' ? <><Icon name="check" size={14} /> Copied</> : copied === 'fail' ? 'Copy failed' : <><Icon name="copy" size={14} /> Copy share text</>}
         </button>
         <a className="btn" href={wikiUrl(puzzle.target)} target="_blank" rel="noreferrer">
-          Target on Wikipedia ↗
+          Target on Wikipedia <Icon name="external" size={14} />
         </a>
       </div>
     </section>

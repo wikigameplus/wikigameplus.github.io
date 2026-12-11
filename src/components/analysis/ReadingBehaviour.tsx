@@ -36,7 +36,7 @@ function WhereToLook({ avgClick, avgMissed, aboveShare, leadShare, analysed }: {
     lines.push(`In ${formatPct(aboveShare)} of the moves where a better link existed, it was above the one you clicked.`);
   }
   if (leadShare !== null) lines.push(`${formatPct(leadShare)} of your clicks came from the lead section.`);
-  if (analysed && avgMissed === null && avgClick !== null) lines.push('No better link with a known position was missed. 👏');
+  if (analysed && avgMissed === null && avgClick !== null) lines.push('No better link with a known position was missed.');
   if (!lines.length) return null;
   return (
     <div className="an-insight">
@@ -70,7 +70,7 @@ export function ReadingBehaviour({ game, analysis, step, onStep }: { game: Game;
             `Scrolled: ${formatPos(r.scrollMax)}`,
             r.firstScrollMs === null ? 'Never scrolled' : `First scroll after ${formatSeconds(r.firstScrollMs)}`,
             r.grade ? `Move: ${GRADE_LABEL[r.grade]}` : '',
-            r.hesitation ? '⏳ Hesitation' : '',
+            r.hesitation ? 'Hesitation' : '',
           ]
             .filter(Boolean)
             .join('<br/>');
@@ -117,7 +117,7 @@ export function ReadingBehaviour({ game, analysis, step, onStep }: { game: Game;
               borderWidth: 2,
               borderRadius: [3, 3, 0, 0],
             },
-            label: { show: r.hesitation, position: 'top', formatter: '⏳' },
+            label: { show: r.hesitation, position: 'top', formatter: 'slow', fontSize: 10 },
           })),
           markLine: {
             symbol: 'none',

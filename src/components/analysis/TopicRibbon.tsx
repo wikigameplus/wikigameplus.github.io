@@ -1,4 +1,5 @@
 import type { Enrichment, Game, TopicDomain } from '../../types';
+import { Icon, type IconName } from '../Icon';
 import type { StepProps } from './common';
 
 const DOMAIN_COLOR: Record<TopicDomain, string> = {
@@ -13,16 +14,16 @@ const DOMAIN_COLOR: Record<TopicDomain, string> = {
   Other: 'var(--muted)',
 };
 
-const DOMAIN_ICON: Record<TopicDomain, string> = {
-  Person: '👤',
-  Place: '📍',
-  Organism: '🌿',
-  'Creative work': '🎨',
-  Organization: '🏛',
-  Event: '📅',
-  Science: '🔬',
-  Concept: '💡',
-  Other: '•',
+const DOMAIN_ICON: Record<TopicDomain, IconName> = {
+  Person: 'user',
+  Place: 'pin',
+  Organism: 'leaf',
+  'Creative work': 'image',
+  Organization: 'building',
+  Event: 'calendar',
+  Science: 'flask',
+  Concept: 'bulb',
+  Other: 'dot',
 };
 
 export function TopicRibbon({ game, enrichment, step, onStep }: { game: Game; enrichment: Enrichment | undefined } & StepProps) {
@@ -45,7 +46,8 @@ export function TopicRibbon({ game, enrichment, step, onStep }: { game: Game; en
       <h2>Topic drift</h2>
       {first && last ? (
         <p className="small muted">
-          From {DOMAIN_ICON[first.domain]} {first.label ?? first.domain} to {DOMAIN_ICON[last.domain]} {last.label ?? last.domain}
+          From <Icon name={DOMAIN_ICON[first.domain]} size={13} /> {first.label ?? first.domain} to <Icon name={DOMAIN_ICON[last.domain]} size={13} />{' '}
+          {last.label ?? last.domain}
           {' — '}
           {switches === 0 ? 'you never left the topic area.' : `${switches} topic switch${switches === 1 ? '' : 'es'} along the way.`}
         </p>
@@ -59,7 +61,7 @@ export function TopicRibbon({ game, enrichment, step, onStep }: { game: Game; en
             title={`${k}. ${game.path[k] ?? tp.title}\n${tp.domain}${tp.label ? ` — ${tp.label}` : ''}`}
             onClick={() => onStep(k)}
           >
-            <span className="an-ribbon-icon">{DOMAIN_ICON[tp.domain]}</span>
+            <span className="an-ribbon-icon"><Icon name={DOMAIN_ICON[tp.domain]} size={16} /></span>
             <span className="an-ribbon-title">{tp.title}</span>
             <span className="an-ribbon-label">{tp.label ?? tp.domain}</span>
           </button>

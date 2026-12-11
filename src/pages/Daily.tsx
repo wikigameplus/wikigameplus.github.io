@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { Icon } from '../components/Icon';
 import { Link, useNavigate } from 'react-router';
 import { CrowdPanel } from '../components/CrowdPanel';
 import { db } from '../lib/db';
@@ -193,7 +194,7 @@ export function Daily() {
         <span className="spacer" />
         <div className="daily-streak">
           <div className="stat">
-            <div className="value">🔥 {streak.current}</div>
+            <div className="value"><Icon name="flame" size={20} /> {streak.current}</div>
             <div className="label">streak</div>
           </div>
           <div className="stat">
@@ -316,7 +317,7 @@ export function Daily() {
                 {played ? (
                   <>
                     <span className={`daily-week-status daily-status-${status === 'won' ? 'won' : 'lost'}`}>
-                      {status === 'won' ? '🎯' : '❌'} {STATUS_LABEL[status]}
+                      <Icon name={status === 'won' ? 'target' : 'x-circle'} size={14} /> {STATUS_LABEL[status]}
                     </span>
                     <span>
                       {clicks} click{clicks === 1 ? '' : 's'} · {formatDuration(time ?? 0)}

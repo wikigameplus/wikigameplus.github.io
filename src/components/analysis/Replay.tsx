@@ -1,5 +1,6 @@
 import { type KeyboardEvent, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { GRADE_LABEL } from '../../lib/analysis/grade';
+import { Icon } from '../Icon';
 import { formatDist } from '../../lib/format';
 import { REGION_LABELS } from '../../lib/rules';
 import { parsePage } from '../../lib/wiki/api';
@@ -113,13 +114,13 @@ export function Replay({ game, analysis, step, onStep }: { game: Game; analysis:
         <h2>Replay</h2>
         <span className="spacer" />
         <button className="btn" disabled={step === 0} onClick={() => onStep(step - 1)} aria-label="Previous step">
-          ◀
+          <Icon name="chevron-left" />
         </button>
         <span className="small muted">
           {step} / {last}
         </span>
         <button className="btn" disabled={step === last} onClick={() => onStep(step + 1)} aria-label="Next step">
-          ▶
+          <Icon name="chevron-right" />
         </button>
       </div>
       <input
@@ -136,7 +137,7 @@ export function Replay({ game, analysis, step, onStep }: { game: Game; analysis:
         {move ? (
           move.viaBack ? (
             <span>
-              On <strong>{move.from}</strong> you went <strong>↩ Back</strong> to {move.to}
+              On <strong>{move.from}</strong> you went <strong><Icon name="undo" size={13} /> Back</strong> to {move.to}
               {ma ? <> <GradeBadge grade={ma.grade} /></> : null}
             </span>
           ) : (
@@ -151,7 +152,7 @@ export function Replay({ game, analysis, step, onStep }: { game: Game; analysis:
         ) : (
           <span>
             Final page: <strong>{title}</strong>
-            {game.status === 'won' ? ' — target reached 🎯' : ''}
+            {game.status === 'won' ? <> — target reached <Icon name="target" size={13} /></> : ''}
           </span>
         )}{' '}
         <WikiLink title={title} />

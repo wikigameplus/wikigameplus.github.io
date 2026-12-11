@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { Icon, type IconName } from '../components/Icon';
 import { Link, useBlocker, useLocation, useNavigate, useSearchParams } from 'react-router';
 import { ArticleView, measureLinks } from '../components/ArticleView';
 import { GameHud } from '../components/GameHud';
@@ -100,11 +101,16 @@ function Intro({ setup, onStart, onReroll }: { setup: PlayState; onStart: () => 
   return (
     <div className="page-narrow stack">
       <div className="row">
-        <h1 style={{ margin: 0 }}>
-          {meta.mode === 'daily' ? '📅 Daily' : challenge ? `${challenge.icon} ${challenge.name}` : meta.mode === 'custom' ? '🛠️ Custom puzzle' : '🎲 Standard'}
+        <h1 className="row intro-title">
+          <Icon name={meta.mode === 'daily' ? 'calendar' : challenge ? challenge.icon : meta.mode === 'custom' ? 'wrench' : 'dice'} size={28} />
+          {meta.mode === 'daily' ? 'Daily' : challenge ? challenge.name : meta.mode === 'custom' ? 'Custom puzzle' : 'Standard'}
         </h1>
         <div className="spacer" />
-        {onReroll && <button className="btn" onClick={onReroll} disabled={loading}>🎲 New puzzle</button>}
+        {onReroll && (
+          <button className="btn" onClick={onReroll} disabled={loading}>
+            <Icon name="dice" size={16} /> New puzzle
+          </button>
+        )}
       </div>
       {challenge && <p className="muted">{challenge.blurb}</p>}
       <div className="intro-pair">
@@ -113,7 +119,7 @@ function Intro({ setup, onStart, onReroll }: { setup: PlayState; onStart: () => 
         {card(puzzle.target, 'Target', !puzzle.rules.showTargetSummary)}
       </div>
       {puzzle.rules.checkpoints.length > 0 && (
-        <p>🚩 Checkpoints, in order: <strong>{puzzle.rules.checkpoints.join(' → ')}</strong></p>
+        <p><Icon name="flag" size={16} /> Checkpoints, in order: <strong>{puzzle.rules.checkpoints.join(' → ')}</strong></p>
       )}
       <div className="card">
         <h3>Rules</h3>
@@ -125,7 +131,7 @@ function Intro({ setup, onStart, onReroll }: { setup: PlayState; onStart: () => 
       </div>
       {error && <p className="error">{error}</p>}
       <button className="btn btn-primary intro-go" onClick={onStart} disabled={loading}>
-        {loading ? <span className="spinner" /> : '▶'} Start
+        {loading ? <span className="spinner" /> : <Icon name="play" size={16} />} Start
       </button>
     </div>
   );
@@ -133,11 +139,14 @@ function Intro({ setup, onStart, onReroll }: { setup: PlayState; onStart: () => 
 
 function Result({ onAgain }: { onAgain?: () => void }) {
   const game = useGame((s) => s.game)!;
-  const title = game.status === 'won' ? '🎉 Target reached!' : game.status === 'lost' ? '💥 Run over' : '🏳️ You gave up';
+  const [icon, title]: [IconName, string] =
+    game.status === 'won' ? ['check-circle', 'Target reached!'] : game.status === 'lost' ? ['x-circle', 'Run over'] : ['flag', 'You gave up'];
   return (
     <div className="result-overlay">
       <div className="card result-card stack">
-        <h2>{title}</h2>
+        <h2 className={`row result-title result-${game.status}`}>
+          <Icon name={icon} size={26} /> {title}
+        </h2>
         {game.lostReason && <p className="muted">{game.lostReason}</p>}
         <div className="row">
           <div className="stat"><span className="value">{game.moves.length}</span><span className="label">clicks</span></div>
@@ -146,8 +155,14 @@ function Result({ onAgain }: { onAgain?: () => void }) {
         </div>
         <p className="small muted">{game.path.join(' › ')}</p>
         <div className="row">
-          <Link className="btn btn-primary" to={`/analysis/${game.id}`}>🔬 Analyze this game</Link>
-          {onAgain && <button className="btn" onClick={onAgain}>🎲 Play again</button>}
+          <Link className="btn btn-primary" to={`/analysis/${game.id}`}>
+            <Icon name="chart" size={16} /> Analyze this game
+          </Link>
+          {onAgain && (
+            <button className="btn" onClick={onAgain}>
+              <Icon name="dice" size={16} /> Play again
+            </button>
+          )}
           <Link className="btn" to="/">Home</Link>
         </div>
       </div>

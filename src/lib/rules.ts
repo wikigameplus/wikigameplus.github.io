@@ -1,3 +1,4 @@
+import type { IconName } from '../components/Icon';
 import { ALL_REGIONS, type ArticleLink, type LinkRegion, type Puzzle, type Ruleset } from '../types';
 import { hashString } from './rng';
 
@@ -156,7 +157,7 @@ export type Difficulty = 'easy' | 'medium' | 'hard';
 export interface ChallengePreset {
   id: string;
   name: string;
-  icon: string;
+  icon: IconName;
   blurb: string;
   rules: Partial<Ruleset>;
   difficulty: Difficulty;
@@ -170,7 +171,7 @@ export const CHALLENGES: ChallengePreset[] = [
   {
     id: 'no-return',
     name: 'No Return',
-    icon: '⛔',
+    icon: 'lock',
     blurb: 'The Back button is gone. Every click is final.',
     rules: { back: false },
     difficulty: 'medium',
@@ -178,7 +179,7 @@ export const CHALLENGES: ChallengePreset[] = [
   {
     id: 'blind-search',
     name: 'Blind Search',
-    icon: '🙈',
+    icon: 'eye-off',
     blurb: 'No find-in-page. You have to actually read.',
     rules: { find: false },
     difficulty: 'medium',
@@ -186,7 +187,7 @@ export const CHALLENGES: ChallengePreset[] = [
   {
     id: 'six-max',
     name: 'Six Clicks Max',
-    icon: '🎯',
+    icon: 'target',
     blurb: 'Reach the target in at most 6 clicks.',
     rules: { clickLimit: 6 },
     difficulty: 'easy',
@@ -194,7 +195,7 @@ export const CHALLENGES: ChallengePreset[] = [
   {
     id: 'sprint',
     name: 'Two-Minute Sprint',
-    icon: '⏱️',
+    icon: 'timer',
     blurb: 'Two minutes on the clock. Speed over elegance.',
     rules: { timeLimitSec: 120 },
     difficulty: 'easy',
@@ -202,7 +203,7 @@ export const CHALLENGES: ChallengePreset[] = [
   {
     id: 'checkpoints',
     name: 'Checkpoints',
-    icon: '🚩',
+    icon: 'flag',
     blurb: 'Pass through two checkpoints, in order, before the target.',
     rules: {},
     difficulty: 'easy',
@@ -211,7 +212,7 @@ export const CHALLENGES: ChallengePreset[] = [
   {
     id: 'forbidden',
     name: 'Forbidden Lands',
-    icon: '🚫',
+    icon: 'ban',
     blurb: 'No countries, no continents. Landing on a UN member state ends the run.',
     rules: {
       bannedTitles: ['United States', 'United Kingdom', 'Europe', 'Asia', 'Africa', 'North America', 'South America', 'Oceania', 'Earth', 'World'],
@@ -222,7 +223,7 @@ export const CHALLENGES: ChallengePreset[] = [
   {
     id: 'philosophy',
     name: 'Road to Philosophy',
-    icon: '🦉',
+    icon: 'book',
     blurb: 'Reach Philosophy using only the first 3 body links of each page.',
     rules: { firstLinks: 3 },
     difficulty: 'medium',
@@ -231,7 +232,7 @@ export const CHALLENGES: ChallengePreset[] = [
   {
     id: 'lead-only',
     name: 'Lead Only',
-    icon: '📰',
+    icon: 'file',
     blurb: 'Only links in the lead section (before the first heading) work.',
     rules: { regions: ['lead'] },
     difficulty: 'medium',
@@ -239,7 +240,7 @@ export const CHALLENGES: ChallengePreset[] = [
   {
     id: 'exactly-six',
     name: 'Exactly Six',
-    icon: '6️⃣',
+    icon: 'hash',
     blurb: 'Land on the target on exactly click 6 — not before, not after.',
     rules: { exactClicks: 6 },
     difficulty: 'easy',
@@ -247,7 +248,7 @@ export const CHALLENGES: ChallengePreset[] = [
   {
     id: 'hardcore',
     name: 'Hardcore',
-    icon: '💀',
+    icon: 'skull',
     blurb: 'No Back, no find, no target description, hard pair.',
     rules: { back: false, find: false, showTargetSummary: false },
     difficulty: 'hard',
