@@ -1,0 +1,286 @@
+/* Wikipedia-like rendering of article HTML inside the game. */
+
+.wiki-article {
+  position: relative;
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 8px 24px 80px;
+  background: var(--surface);
+  border-left: 1px solid var(--border);
+  border-right: 1px solid var(--border);
+  min-height: 100vh;
+  transition: opacity 0.15s;
+}
+
+.wiki-article.is-loading {
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+.wiki-title {
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: 2rem;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 4px;
+  margin: 16px 0 12px;
+}
+
+.wiki-html {
+  font-size: 0.95rem;
+  line-height: 1.6;
+  overflow-wrap: break-word;
+}
+
+.wiki-html::after {
+  content: '';
+  display: table;
+  clear: both;
+}
+
+.wiki-html h2,
+.wiki-html .mw-heading2 h2 {
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: 1.5rem;
+  border-bottom: 1px solid var(--border);
+  margin: 1.2em 0 0.4em;
+  padding-bottom: 2px;
+}
+
+.wiki-html h3 {
+  font-size: 1.1rem;
+  margin: 1em 0 0.3em;
+}
+
+.wiki-html p {
+  margin: 0.5em 0;
+}
+
+.wiki-html img {
+  max-width: 100%;
+  height: auto;
+}
+
+/* Playable links */
+.wiki-html .wg-link {
+  color: var(--accent);
+  cursor: pointer;
+  text-decoration: none;
+  border-radius: 2px;
+}
+
+.wiki-html .wg-link:hover,
+.wiki-html .wg-link:focus-visible {
+  text-decoration: underline;
+  outline: none;
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+
+.wiki-html .wg-link.wg-disabled {
+  color: var(--muted);
+  cursor: not-allowed;
+  text-decoration: line-through dotted;
+}
+
+.wiki-html .wg-link.wg-disabled:hover {
+  background: none;
+}
+
+/* Infobox, sidebars and figures float right like on Wikipedia */
+.wiki-html .infobox,
+.wiki-html .sidebar,
+.wiki-html .vertical-navbox,
+.wiki-html .taxobox,
+.wiki-html .biota {
+  float: right;
+  clear: right;
+  width: 22em;
+  max-width: 45%;
+  margin: 0 0 1em 1.4em;
+  font-size: 0.82rem;
+  line-height: 1.4;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  border-collapse: collapse;
+}
+
+.wiki-html .infobox th,
+.wiki-html .infobox td {
+  padding: 3px 6px;
+  vertical-align: top;
+  text-align: left;
+}
+
+.wiki-html .infobox-above,
+.wiki-html .infobox-title {
+  font-size: 1.2em;
+  font-weight: 700;
+  text-align: center !important;
+}
+
+.wiki-html figure,
+.wiki-html .thumb {
+  margin: 0.5em 0 1em 1.4em;
+  float: right;
+  clear: right;
+  max-width: 260px;
+  font-size: 0.82rem;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  padding: 4px;
+}
+
+.wiki-html figure.mw-halign-left,
+.wiki-html .tleft {
+  float: left;
+  clear: left;
+  margin: 0.5em 1.4em 1em 0;
+}
+
+.wiki-html figure.mw-halign-center,
+.wiki-html figure.mw-halign-none {
+  float: none;
+  margin: 0.5em auto;
+}
+
+.wiki-html figcaption {
+  padding: 4px 2px 0;
+  line-height: 1.4;
+}
+
+.wiki-html .hatnote {
+  font-style: italic;
+  color: var(--muted);
+  padding-left: 1.6em;
+  margin-bottom: 0.5em;
+}
+
+/* Tables */
+.wiki-html table.wikitable {
+  border-collapse: collapse;
+  margin: 1em 0;
+  font-size: 0.88rem;
+  background: var(--surface);
+  display: block;
+  overflow-x: auto;
+  max-width: 100%;
+}
+
+.wiki-html table.wikitable th,
+.wiki-html table.wikitable td {
+  border: 1px solid var(--border);
+  padding: 4px 8px;
+}
+
+.wiki-html table.wikitable th {
+  background: var(--surface-2);
+}
+
+/* Navboxes: compact */
+.wiki-html .navbox {
+  clear: both;
+  border: 1px solid var(--border);
+  margin-top: 1em;
+  font-size: 0.8rem;
+  width: 100%;
+}
+
+.wiki-html .navbox table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.wiki-html .navbox th {
+  background: var(--surface-2);
+  padding: 3px 8px;
+  white-space: nowrap;
+  text-align: right;
+}
+
+.wiki-html .navbox td {
+  padding: 3px 8px;
+}
+
+.wiki-html .navbox .navbox-title {
+  text-align: center;
+}
+
+.wiki-html .hlist ul,
+.wiki-html .hlist ol {
+  margin: 0;
+  padding: 0;
+}
+
+.wiki-html .hlist li {
+  display: inline;
+}
+
+.wiki-html .hlist li:not(:last-child)::after {
+  content: ' · ';
+  font-weight: 700;
+}
+
+.wiki-html .gallery {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  list-style: none;
+  padding: 0;
+}
+
+.wiki-html .gallerybox {
+  max-width: 180px;
+}
+
+.wiki-html blockquote {
+  border-left: 3px solid var(--border);
+  margin-left: 0;
+  padding-left: 1em;
+  color: var(--muted);
+}
+
+.wiki-html .mw-collapsible-toggle,
+.wiki-html .navbar,
+.wiki-html .mw-jump-link,
+.wiki-html .noprint.navbar {
+  display: none;
+}
+
+/* In-app find */
+::highlight(wg-find) {
+  background-color: #ffe066;
+  color: #000;
+}
+
+::highlight(wg-find-current) {
+  background-color: #ff922b;
+  color: #000;
+}
+
+.find-bar {
+  position: fixed;
+  top: 120px;
+  right: 24px;
+  z-index: 30;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  padding: 8px 10px;
+}
+
+@media (max-width: 720px) {
+  .wiki-article {
+    padding: 8px 12px 60px;
+  }
+
+  .wiki-html .infobox,
+  .wiki-html .sidebar,
+  .wiki-html figure,
+  .wiki-html .thumb {
+    float: none;
+    width: auto;
+    max-width: 100%;
+    margin: 0.5em 0;
+  }
+}

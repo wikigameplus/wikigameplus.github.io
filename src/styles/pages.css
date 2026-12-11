@@ -1,0 +1,658 @@
+/* Home, Challenges, Custom, History + TitleSearch / RuleEditor. */
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.row.nowrap {
+  flex-wrap: nowrap;
+}
+
+.grow {
+  flex: 1;
+  min-width: 0;
+}
+
+.block {
+  display: block;
+}
+
+.link-btn {
+  background: none;
+  border: none;
+  padding: 0;
+  color: var(--accent);
+  font: inherit;
+  cursor: pointer;
+}
+
+.link-btn:hover {
+  text-decoration: underline;
+}
+
+.btn-sm {
+  padding: 4px 10px;
+  font-size: 0.85rem;
+}
+
+.icon-btn {
+  padding: 8px 10px;
+  min-width: 42px;
+  justify-content: center;
+}
+
+.field-label {
+  display: block;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--muted);
+  margin-bottom: 4px;
+}
+
+/* ---------- TitleSearch ---------- */
+
+.title-search {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+
+.title-search input {
+  width: 100%;
+}
+
+.title-search-list {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  max-height: 320px;
+  overflow-y: auto;
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: var(--shadow), 0 8px 24px rgb(0 0 0 / 12%);
+}
+
+.title-search-list li {
+  display: flex;
+  flex-direction: column;
+  padding: 6px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.title-search-list li.active {
+  background: var(--surface-2);
+}
+
+.title-search-title {
+  font-weight: 600;
+}
+
+.title-search-desc {
+  font-size: 0.8rem;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.title-search-list li.title-search-empty {
+  cursor: default;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+/* ---------- RuleEditor ---------- */
+
+.rule-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.rule-editor fieldset {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 14px 14px;
+  margin: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.rule-editor legend {
+  font-weight: 700;
+  padding: 0 6px;
+}
+
+.rule-editor p {
+  margin: 0;
+}
+
+.check {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+}
+
+.check input {
+  margin-top: 4px;
+  accent-color: var(--accent);
+}
+
+.rule-numbers {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+}
+
+.number-field {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.number-field input {
+  width: 100%;
+}
+
+.region-grid {
+  display: grid;
+  gap: 6px 16px;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+}
+
+.chips-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chips.ordered {
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  padding: 2px 4px 2px 10px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  font-size: 0.875rem;
+}
+
+.chip-n {
+  font-weight: 800;
+  color: var(--accent);
+  margin-right: 2px;
+}
+
+.chip-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chip button {
+  border: none;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  cursor: pointer;
+  padding: 0 6px;
+  border-radius: 999px;
+  line-height: 1.6;
+}
+
+.chip button:hover:not(:disabled) {
+  background: var(--border);
+  color: var(--fg);
+}
+
+.chip button:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+/* ---------- Shared bits ---------- */
+
+.status-won {
+  background: color-mix(in srgb, var(--good) 18%, transparent);
+  color: var(--good);
+}
+
+.status-lost {
+  background: color-mix(in srgb, var(--bad) 15%, transparent);
+  color: var(--bad);
+}
+
+.status-abandoned {
+  color: var(--muted);
+}
+
+.status-playing {
+  background: color-mix(in srgb, var(--warn) 18%, transparent);
+  color: var(--fg);
+}
+
+.diff-easy {
+  color: var(--good);
+}
+
+.diff-medium {
+  color: var(--warn);
+}
+
+.diff-hard {
+  color: var(--bad);
+}
+
+.rule-lines {
+  margin: 0;
+  padding-left: 18px;
+}
+
+.mode-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.mode-head h2 {
+  margin: 0;
+  font-size: 1.2rem;
+  flex: 1;
+}
+
+.mode-icon {
+  font-size: 1.6rem;
+  line-height: 1;
+}
+
+/* ---------- Home ---------- */
+
+.hero {
+  padding: 24px 0 8px;
+}
+
+.hero h1 {
+  font-size: clamp(1.8rem, 5vw, 2.8rem);
+  margin: 0 0 12px;
+  font-family: var(--serif);
+}
+
+.hero .accent {
+  color: var(--accent);
+}
+
+.hero .lead {
+  font-size: 1.1rem;
+  max-width: 62ch;
+  margin: 0;
+  color: var(--muted);
+}
+
+.mode-grid {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  margin: 28px 0;
+}
+
+.mode-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.mode-card p {
+  margin: 0;
+}
+
+.mode-card > .btn {
+  align-self: flex-start;
+}
+
+.mode-daily {
+  border-color: var(--accent);
+}
+
+.streak {
+  gap: 8px;
+}
+
+.segmented {
+  display: inline-flex;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow: hidden;
+  align-self: flex-start;
+}
+
+.segmented button {
+  border: none;
+  background: var(--surface);
+  color: var(--fg);
+  font: inherit;
+  font-weight: 600;
+  padding: 6px 14px;
+  cursor: pointer;
+}
+
+.segmented button + button {
+  border-left: 1px solid var(--border);
+}
+
+.segmented button.active {
+  background: var(--accent);
+  color: var(--accent-fg);
+}
+
+.challenge-icons {
+  font-size: 1.2rem;
+  letter-spacing: 2px;
+}
+
+.recent h2 {
+  margin: 0;
+}
+
+.recent-list {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.recent-item {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  color: var(--fg);
+  text-decoration: none;
+}
+
+.recent-item:hover {
+  border-color: var(--accent);
+}
+
+.recent-route {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.recent-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+}
+
+.how {
+  margin-top: 28px;
+}
+
+.how ol,
+.how ul {
+  padding-left: 20px;
+}
+
+/* ---------- Challenges ---------- */
+
+.challenge-grid {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+}
+
+.challenge-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.challenge-card p {
+  margin: 0;
+}
+
+.challenge-card > .btn {
+  align-self: flex-start;
+}
+
+.challenge-best {
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+
+.challenge-best a {
+  text-decoration: none;
+}
+
+/* ---------- Custom ---------- */
+
+.custom-layout {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  align-items: start;
+}
+
+.custom-layout h2 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.custom-layout .card > .row + .rule-editor {
+  margin-top: 12px;
+}
+
+.custom-summary {
+  position: sticky;
+  top: 16px;
+}
+
+.custom-summary p {
+  margin: 0;
+}
+
+.route-line {
+  overflow-wrap: anywhere;
+}
+
+.errors {
+  margin: 0;
+  padding-left: 18px;
+}
+
+.share-box input {
+  width: 100%;
+}
+
+.share-ok {
+  color: var(--good);
+}
+
+@media (max-width: 860px) {
+  .custom-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .custom-summary {
+    position: static;
+  }
+}
+
+/* ---------- History ---------- */
+
+.stat-row {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  margin-bottom: 16px;
+}
+
+.filters {
+  margin-bottom: 12px;
+}
+
+.history-table {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.history-table th,
+.history-table td {
+  padding: 8px 10px;
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+  vertical-align: middle;
+}
+
+.history-table th {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+  background: var(--surface-2);
+}
+
+.history-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.history-table .num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.history-table .nowrap {
+  white-space: nowrap;
+}
+
+.history-table .route-cell {
+  overflow-wrap: anywhere;
+}
+
+.history-table .actions {
+  white-space: nowrap;
+  text-align: right;
+}
+
+.history-table .actions .btn + .btn {
+  margin-left: 4px;
+}
+
+/* Stack table rows as cards on narrow screens. */
+@media (max-width: 760px) {
+  .history-table,
+  .history-table tbody,
+  .history-table tr,
+  .history-table td {
+    display: block;
+  }
+
+  .history-table {
+    background: none;
+    border: none;
+  }
+
+  .history-table thead {
+    display: none;
+  }
+
+  .history-table tr {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 8px 12px;
+    margin-bottom: 10px;
+  }
+
+  .history-table td {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 3px 0;
+    border: none;
+    text-align: right;
+  }
+
+  .history-table td[data-label]::before {
+    content: attr(data-label);
+    color: var(--muted);
+    font-size: 0.8rem;
+    text-align: left;
+    flex-shrink: 0;
+  }
+
+  .history-table .num {
+    text-align: right;
+  }
+
+  .history-table .actions {
+    justify-content: flex-start;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding-top: 8px;
+    white-space: normal;
+  }
+
+  .history-table .actions .btn + .btn {
+    margin-left: 0;
+  }
+}
+
+@media (max-width: 480px) {
+  .page.home-page,
+  .page.challenges-page,
+  .page.custom-page,
+  .page.history-page {
+    padding: 16px 12px;
+  }
+
+  .home-page .card,
+  .challenges-page .card,
+  .custom-page .card,
+  .history-page .card {
+    padding: 14px;
+  }
+
+  .challenge-grid,
+  .mode-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

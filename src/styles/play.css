@@ -1,0 +1,201 @@
+.hud {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  box-shadow: var(--shadow);
+  padding: 8px 20px 4px;
+}
+
+.hud-main {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.hud-route {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-weight: 600;
+}
+
+.hud-start {
+  color: var(--muted);
+}
+
+.hud-goal {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.hud-goal .arrow {
+  color: var(--muted);
+  margin-right: 4px;
+}
+
+.hud-goal.done .hud-goal-title {
+  text-decoration: line-through;
+  color: var(--good);
+}
+
+.hud-goal.current .hud-goal-title {
+  color: var(--accent);
+}
+
+.hud-target-card {
+  display: none;
+  position: absolute;
+  top: 100%;
+  left: 0;
+  width: 320px;
+  z-index: 40;
+  flex-direction: column;
+  gap: 4px;
+  font-weight: 400;
+}
+
+.hud-target-card img {
+  max-width: 120px;
+  border-radius: 6px;
+}
+
+.hud-goal:hover .hud-target-card {
+  display: flex;
+}
+
+.hud-stat {
+  align-items: center;
+  min-width: 56px;
+}
+
+.hud-stat .value {
+  font-size: 1.25rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.hud-stat.urgent .value {
+  color: var(--bad);
+}
+
+.hud-hint {
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-weight: 700;
+  font-size: 0.85rem;
+}
+
+.hud-hint.hot {
+  background: color-mix(in srgb, var(--bad) 18%, transparent);
+}
+
+.hud-hint.warm {
+  background: color-mix(in srgb, var(--warn) 20%, transparent);
+}
+
+.hud-hint.cold {
+  background: color-mix(in srgb, var(--c5) 18%, transparent);
+}
+
+.hud-trail {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding-top: 2px;
+}
+
+.play-notice {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 30;
+  background: var(--fg);
+  color: var(--bg);
+  padding: 10px 18px;
+  border-radius: 10px;
+  cursor: pointer;
+  box-shadow: var(--shadow);
+  max-width: 90vw;
+}
+
+.play-notice.error {
+  background: var(--bad);
+  color: #fff;
+}
+
+.intro-pair {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: 12px;
+  align-items: stretch;
+}
+
+.intro-arrow {
+  align-self: center;
+  font-size: 2rem;
+  color: var(--muted);
+}
+
+.intro-page h2 {
+  margin: 2px 0 6px;
+  font-family: var(--serif);
+  font-weight: 400;
+}
+
+.intro-page img {
+  float: right;
+  max-width: 96px;
+  max-height: 96px;
+  border-radius: 6px;
+  margin-left: 8px;
+}
+
+.intro-go {
+  align-self: center;
+  font-size: 1.15rem;
+  padding: 12px 36px;
+}
+
+.result-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: rgb(0 0 0 / 45%);
+  display: grid;
+  place-items: center;
+  padding: 16px;
+}
+
+.result-card {
+  max-width: 560px;
+  width: 100%;
+}
+
+.result-card h2 {
+  margin: 0;
+}
+
+@media (max-width: 640px) {
+  .intro-pair {
+    grid-template-columns: 1fr;
+  }
+
+  .intro-arrow {
+    transform: rotate(90deg);
+    justify-self: center;
+  }
+
+  .hud {
+    padding: 6px 10px 2px;
+  }
+
+  .hud-main {
+    gap: 8px;
+  }
+}

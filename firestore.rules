@@ -1,0 +1,123 @@
+rules_version = '2';
+
+// WikiGame+ — Auth + Firestore only (Spark plan, no Cloud Functions).
+// Board results are public, written once per user per board, and can only be completed
+// once with analysis numbers. Everything else is private to its owner. Default deny.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isOwner(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    function isTitle(v) {
+      return v is string && v.size() > 0 && v.size() <= 256;
+    }
+
+    function isMode(v) {
+      return v in ['standard', 'daily', 'challenge', 'custom'];
+    }
+
+    function isStatus(v) {
+      return v in ['won', 'lost', 'abandoned'];
+    }
+
+    function isCount(v) {
+      return v is int && v >= 0 && v <= 100000;
+    }
+
+    function isPath(p) {
+      return p is list && p.size() >= 1 && p.size() <= 200;
+    }
+
+    function validAnalysisFields(d) {
+      return (d.accuracy == null || (d.accuracy is number && d.accuracy >= 0 && d.accuracy <= 100))
+        && (d.optimal == null || (d.optimal is int && d.optimal >= 0 && d.optimal <= 1000))
+        && (d.grades == null || (d.grades is string && d.grades.size() <= 1000 && d.grades.matches('^[bguimxw]*$')));
+    }
+
+    match /boards/{boardId}/results/{uid} {
+      allow read: if true;
+
+      allow create: if isOwner(uid)
+        && boardId.matches('^(daily-[0-9]{4}-[0-9]{2}-[0-9]{2}|seed-[a-z0-9]{1,16})$')
+        && validResult(request.resource.data, boardId, uid);
+
+      // One-time completion with analysis numbers; nothing else may change.
+      allow update: if isOwner(uid)
+        && resource.data.accuracy == null
+        && request.resource.data.accuracy != null
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['accuracy', 'optimal', 'grades'])
+        && validAnalysisFields(request.resource.data);
+
+      allow delete: if false;
+
+      function validResult(d, boardId, uid) {
+        return d.keys().hasOnly(['uid', 'gameId', 'name', 'mode', 'start', 'target', 'status', 'clicks', 'timeMs',
+                                 'path', 'flags', 'valid', 'accuracy', 'optimal', 'grades', 'createdAt', 'v'])
+          && d.keys().hasAll(['uid', 'gameId', 'name', 'mode', 'start', 'target', 'status', 'clicks', 'timeMs',
+                              'path', 'flags', 'valid', 'accuracy', 'optimal', 'grades', 'createdAt', 'v'])
+          && d.uid == uid
+          && d.gameId is string && d.gameId.size() > 0 && d.gameId.size() <= 64
+          && d.name is string && d.name.size() > 0 && d.name.size() <= 40
+          && isMode(d.mode)
+          && (d.mode == 'daily') == boardId.matches('^daily-.*')
+          && isTitle(d.start)
+          && isTitle(d.target)
+          && d.start != d.target
+          && isStatus(d.status)
+          && isCount(d.clicks)
+          && d.timeMs is int && d.timeMs >= 0 && d.timeMs <= 604800000
+          && isPath(d.path)
+          && d.path[0] == d.start
+          && (d.path.size() == d.clicks + 1 || (d.clicks >= 200 && d.path.size() == 200))
+          && (d.status != 'won' || (d.path[d.path.size() - 1] == d.target && d.clicks >= 1))
+          && d.flags is map
+          && d.flags.keys().hasOnly(['hidden', 'findUsed', 'findBlocked', 'back'])
+          && d.flags.hidden is bool
+          && d.flags.findUsed is bool
+          && isCount(d.flags.findBlocked)
+          && isCount(d.flags.back)
+          && d.valid is bool
+          && validAnalysisFields(d)
+          && d.createdAt == request.time
+          && d.v == 1;
+      }
+    }
+
+    match /users/{uid} {
+      allow read, delete: if isOwner(uid);
+      allow create, update: if isOwner(uid)
+        && request.resource.data.keys().hasOnly(['displayName', 'updatedAt'])
+        && request.resource.data.displayName is string
+        && request.resource.data.displayName.size() > 0
+        && request.resource.data.displayName.size() <= 40
+        && request.resource.data.updatedAt == request.time;
+
+      match /games/{gameId} {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid)
+          && gameId.size() <= 64
+          && validSummary(request.resource.data);
+
+        function validSummary(d) {
+          return d.keys().hasOnly(['mode', 'boardId', 'start', 'target', 'status', 'clicks', 'timeMs', 'endedAt', 'path'])
+            && d.keys().hasAll(['mode', 'boardId', 'start', 'target', 'status', 'clicks', 'timeMs', 'endedAt', 'path'])
+            && isMode(d.mode)
+            && (d.boardId == null || (d.boardId is string && d.boardId.size() <= 64))
+            && isTitle(d.start)
+            && isTitle(d.target)
+            && isStatus(d.status)
+            && isCount(d.clicks)
+            && d.timeMs is int && d.timeMs >= 0
+            && (d.endedAt == null || d.endedAt is number)
+            && isPath(d.path);
+        }
+      }
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
