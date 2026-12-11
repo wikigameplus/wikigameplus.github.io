@@ -501,49 +501,6 @@ label {
 
 /* ---------- Daily score curve ---------- */
 
-.daily-score {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.daily-score-head {
-  display: flex;
-  align-items: baseline;
-  gap: 4px;
-  flex-wrap: wrap;
-}
-
-.daily-score-value {
-  font-size: 3.4rem;
-  font-weight: 600;
-  letter-spacing: -0.05em;
-  line-height: 1;
-  font-variant-numeric: tabular-nums;
-}
-
-.daily-score-max {
-  color: var(--muted);
-  font-weight: 500;
-}
-
-.card-dark .daily-score-max,
-.card-dark .daily-score-rank,
-.card-dark .daily-score-note {
-  color: var(--ink-muted);
-}
-
-.daily-score-rank {
-  font-size: 0.9rem;
-  color: var(--muted);
-}
-
-.daily-score-note {
-  margin: 0;
-  font-size: 0.8rem;
-  color: var(--muted);
-}
-
 .score-curve {
   width: 100%;
   height: auto;
@@ -560,4 +517,135 @@ label {
   fill: currentColor;
   opacity: 0.45;
   font-size: 11px;
+}
+
+/* ---------- Overall score ---------- */
+
+.game-score,
+.board-score {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.game-score-head {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.game-score-value {
+  font-size: 3.4rem;
+  font-weight: 600;
+  letter-spacing: -0.05em;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.game-score-max {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.game-score-pill {
+  align-self: center;
+  margin-left: 6px;
+}
+
+.game-score-parts {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: minmax(96px, auto) minmax(60px, 1fr) 42px;
+  gap: 4px 12px;
+  align-items: center;
+  font-size: 0.85rem;
+}
+
+.game-score-parts li {
+  display: contents;
+}
+
+.game-score-parts .game-score-detail {
+  grid-column: 1 / -1;
+  margin: -2px 0 6px;
+}
+
+.game-score-parts li.pending .game-score-label,
+.game-score-parts li.pending .game-score-points {
+  opacity: 0.55;
+}
+
+.game-score-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 600;
+}
+
+.game-score-bar {
+  height: 6px;
+  border-radius: 3px;
+  background: color-mix(in srgb, currentColor 14%, transparent);
+  overflow: hidden;
+}
+
+.game-score-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: linear-gradient(90deg, #ff4f8b, #ffb340, #3ee07a);
+}
+
+.game-score-penalty .game-score-bar > span {
+  background: var(--bad);
+}
+
+.game-score-penalty .game-score-points {
+  color: var(--bad);
+}
+
+.game-score-points {
+  text-align: right;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.game-score-detail {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.board-score-rank {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.board-score-pct {
+  font-size: 1.6rem;
+  font-weight: 600;
+  letter-spacing: -0.04em;
+  color: var(--fg);
+}
+
+.card-dark .game-score-max,
+.card-dark .game-score-detail,
+.card-dark .board-score-rank {
+  color: var(--ink-muted);
+}
+
+.card-dark .board-score-pct {
+  color: var(--ink-fg);
+}
+
+.an-score {
+  padding: 16px 18px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
 }

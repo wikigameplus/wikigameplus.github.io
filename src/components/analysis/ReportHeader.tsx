@@ -9,6 +9,8 @@ import type { GameMeta } from '../../store/game';
 import { wikiUrl } from '../../lib/wiki/api';
 import type { Analysis, Dist, Game } from '../../types';
 import { WikiLink } from './common';
+import { BoardScore, GameScore } from '../ScoreCurve';
+import { parOf } from '../../lib/score';
 
 function modeLabel(game: Game): string {
   switch (game.mode) {
@@ -121,6 +123,16 @@ export function ReportHeader({ game, analysis }: { game: Game; analysis: Analysi
           <span className="label">Efficiency</span>
         </div>
       </div>
+
+      {game.status !== 'playing' && (
+        <div className="an-score">
+          {game.boardId ? (
+            <BoardScore game={game} analysis={analysis} />
+          ) : (
+            <GameScore game={game} analysis={analysis} par={parOf(analysis)} />
+          )}
+        </div>
+      )}
 
       {analysis && game.moves.length ? (
         <div className="row">

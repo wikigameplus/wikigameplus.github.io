@@ -74,14 +74,21 @@ export function ArticleView({ page, rules, disabled, pendingTitle, onLinkClick, 
     };
   }, [onScrollDepth]);
 
-  // Ctrl/Cmd+F: our own find bar, or blocked by the rules.
+  // Every keyboard route into the browser's page search (Ctrl/Cmd+F, Ctrl/Cmd+G and F3 for
+  // "find next", Firefox quick find '/' and "'") opens our find bar, which is how search
+  // use is recognized and scored — or is blocked when the rules forbid it.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f') {
-        e.preventDefault();
-        if (rules.find) setFindOpen(true);
-        else onFindBlocked();
-      }
+      const k = e.key.toLowerCase();
+      const typing = e.target instanceof HTMLElement && (e.target.isContentEditable || /^(input|textarea|select)$/i.test(e.target.tagName));
+      const isFind =
+        ((e.ctrlKey || e.metaKey) && (k === 'f' || k === 'g')) ||
+        e.key === 'F3' ||
+        (!typing && !e.ctrlKey && !e.metaKey && !e.altKey && (e.key === '/' || e.key === "'"));
+      if (!isFind) return;
+      e.preventDefault();
+      if (rules.find) setFindOpen(true);
+      else onFindBlocked();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);

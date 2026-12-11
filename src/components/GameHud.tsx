@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Icon, type IconName } from './Icon';
 import { formatDuration } from '../lib/format';
+import { findPenalty } from '../lib/score';
 import type { Summary } from '../lib/wiki/api';
 import { elapsedMs, goalsOf, useGame } from '../store/game';
 import type { Dist } from '../types';
@@ -25,6 +26,7 @@ export function GameHud({ targetSummary, onBack, onGiveUp }: Props) {
   const stack = useGame((s) => s.stack);
   const goalIdx = useGame((s) => s.goalIdx);
   const hint = useGame((s) => s.hint);
+  const searchingHere = useGame((s) => s.tel.findUsed);
   const checkTime = useGame((s) => s.checkTime);
   const [, setTick] = useState(0);
 
@@ -44,6 +46,7 @@ export function GameHud({ targetSummary, onBack, onGiveUp }: Props) {
   const remaining = rules.timeLimitSec ? rules.timeLimitSec * 1000 - elapsed : null;
   const h = hintLabel(hint);
   const trail = game.path.slice(-6);
+  const searchedPages = game.moves.filter((m) => m.findUsed).length + (searchingHere ? 1 : 0);
 
   return (
     <div className="hud">
@@ -67,6 +70,12 @@ export function GameHud({ targetSummary, onBack, onGiveUp }: Props) {
           ))}
         </div>
         <div className="spacer" />
+        {game.status === 'playing' && searchedPages > 0 && (
+          <span className="hud-search" title="Page search costs score: −10% for the first page, −5% per extra page (max −30%)">
+            <Icon name="search" size={14} /> search used on {searchedPages} page{searchedPages === 1 ? '' : 's'} · −
+            {Math.round(findPenalty(searchedPages) * 100)}% score
+          </span>
+        )}
         {h && (
           <span className={`hud-hint ${h.cls}`}>
             <Icon name={h.icon} size={15} /> {h.text}

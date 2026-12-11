@@ -73,9 +73,10 @@ service cloud.firestore {
           && (d.path.size() == d.clicks + 1 || (d.clicks >= 200 && d.path.size() == 200))
           && (d.status != 'won' || (d.path[d.path.size() - 1] == d.target && d.clicks >= 1))
           && d.flags is map
-          && d.flags.keys().hasOnly(['hidden', 'findUsed', 'findBlocked', 'back'])
+          && d.flags.keys().hasOnly(['hidden', 'findUsed', 'findPages', 'findBlocked', 'back'])
           && d.flags.hidden is bool
           && d.flags.findUsed is bool
+          && isCount(d.flags.findPages)
           && isCount(d.flags.findBlocked)
           && isCount(d.flags.back)
           && d.valid is bool

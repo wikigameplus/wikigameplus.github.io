@@ -4,7 +4,8 @@ import { db } from '../lib/db';
 import { formatDate, formatDuration, formatPct } from '../lib/format';
 import { CHALLENGES } from '../lib/rules';
 import type { GameMeta } from '../store/game';
-import type { Game, GameMode, GameStatus } from '../types';
+import { finalScore } from '../lib/score';
+import type { Analysis, Game, GameMode, GameStatus } from '../types';
 import '../styles/pages.css';
 
 const MODE_LABEL: Record<GameMode, string> = {
@@ -40,11 +41,11 @@ export function StatusPill({ game }: { game: Game }) {
   );
 }
 
-/** Map gameId → accuracy (0..100) for every stored analysis. */
-export async function loadAccuracies(): Promise<Map<string, number>> {
-  const out = new Map<string, number>();
+/** Every stored analysis by game id. */
+async function loadAnalyses(): Promise<Map<string, Analysis>> {
+  const out = new Map<string, Analysis>();
   await db.analyses.each((a) => {
-    out.set(a.gameId, a.accuracy);
+    out.set(a.gameId, a);
   });
   return out;
 }
@@ -55,18 +56,18 @@ type StatusFilter = GameStatus | 'all';
 export function History() {
   const navigate = useNavigate();
   const [games, setGames] = useState<Game[] | null>(null);
-  const [accuracy, setAccuracy] = useState<Map<string, number>>(new Map());
+  const [analyses, setAnalyses] = useState<Map<string, Analysis>>(new Map());
   const [error, setError] = useState<string | null>(null);
   const [mode, setMode] = useState<ModeFilter>('all');
   const [status, setStatus] = useState<StatusFilter>('all');
 
   useEffect(() => {
     let live = true;
-    Promise.all([db.games.orderBy('startedAt').reverse().toArray(), loadAccuracies()]).then(
-      ([g, acc]) => {
+    Promise.all([db.games.orderBy('startedAt').reverse().toArray(), loadAnalyses()]).then(
+      ([g, byId]) => {
         if (!live) return;
         setGames(g);
-        setAccuracy(acc);
+        setAnalyses(byId);
       },
       (e: unknown) => live && setError(e instanceof Error ? e.message : String(e)),
     );
@@ -83,15 +84,17 @@ export function History() {
   const stats = useMemo(() => {
     const finished = shown.filter((g) => g.status !== 'playing');
     const wins = shown.filter((g) => g.status === 'won');
-    const accs = shown.map((g) => accuracy.get(g.id)).filter((a): a is number => a !== undefined);
+    const accs = shown.flatMap((g) => analyses.get(g.id)?.accuracy ?? []);
+    const scores = shown.flatMap((g) => finalScore(g, analyses.get(g.id) ?? null) ?? []);
     return {
       games: shown.length,
       winRate: finished.length ? wins.length / finished.length : null,
       avgClicks: wins.length ? wins.reduce((s, g) => s + g.moves.length, 0) / wins.length : null,
       avgAccuracy: accs.length ? accs.reduce((s, a) => s + a, 0) / accs.length : null,
+      avgScore: scores.length ? scores.reduce((s, a) => s + a, 0) / scores.length : null,
       analyzed: accs.length,
     };
-  }, [shown, accuracy]);
+  }, [shown, analyses]);
 
   const replay = (game: Game) => {
     // No boardId: replays are never ranked (dailies included).
@@ -149,6 +152,10 @@ export function History() {
               <span className="value">{stats.avgAccuracy === null ? '—' : `${Math.round(stats.avgAccuracy)}%`}</span>
               <span className="label">Avg accuracy</span>
             </div>
+            <div className="stat" title="Overall score: efficiency, move accuracy and speed, minus page search">
+              <span className="value">{stats.avgScore === null ? '—' : Math.round(stats.avgScore)}</span>
+              <span className="label">Avg score</span>
+            </div>
           </div>
 
           <div className="row filters">
@@ -193,6 +200,7 @@ export function History() {
                   <th className="num">Clicks</th>
                   <th className="num">Time</th>
                   <th className="num">Accuracy</th>
+                  <th className="num">Score</th>
                   <th>
                     <span className="sr-only">Actions</span>
                   </th>
@@ -200,7 +208,9 @@ export function History() {
               </thead>
               <tbody>
                 {shown.map((g) => {
-                  const acc = accuracy.get(g.id);
+                  const analysis = analyses.get(g.id) ?? null;
+                  const acc = analysis?.accuracy;
+                  const score = finalScore(g, analysis);
                   return (
                     <tr key={g.id}>
                       <td data-label="Date" className="nowrap">
@@ -221,6 +231,9 @@ export function History() {
                       </td>
                       <td data-label="Accuracy" className="num">
                         {acc === undefined ? '—' : `${Math.round(acc)}%`}
+                      </td>
+                      <td data-label="Score" className="num" title="Overall score (after analysis)">
+                        {score ?? '—'}
                       </td>
                       <td className="actions">
                         <Link className="btn btn-sm" to={`/analysis/${g.id}`}>

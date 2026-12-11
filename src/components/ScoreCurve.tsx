@@ -1,8 +1,22 @@
 import { useEffect, useId, useMemo, useState } from 'react';
 import { fetchBoardResults, type BoardResult } from '../lib/firebase/boards';
 import { firebaseConfigured } from '../lib/firebase/client';
-import { dailyScore, densityCurve, percentileOf } from '../lib/score';
+import { formatDuration } from '../lib/format';
+import { dailyPuzzle } from '../lib/puzzles';
+import type { Difficulty } from '../lib/rules';
+import {
+  DEFAULT_PAR,
+  densityCurve,
+  parOf,
+  predictedScores,
+  percentileOf,
+  runOfGame,
+  scoreRun,
+  type ScoreBreakdown,
+  type ScoreFactor,
+} from '../lib/score';
 import type { Analysis, Game } from '../types';
+import { Icon } from './Icon';
 
 const W = 400;
 const H = 130;
@@ -10,18 +24,27 @@ const BASE = 112;
 const PEAK = 92;
 
 interface CurveProps {
-  /** Other players' scores (0–100). */
-  crowd: number[];
+  /** Scores drawn as the main curve (0–100). */
+  scores: number[];
+  /** Optional second distribution drawn dashed (the prediction, once real data exists). */
+  dashed?: number[];
   mine: number;
 }
 
-/** Smoothed distribution of everyone's scores with your position marked. */
-export function ScoreCurve({ crowd, mine }: CurveProps) {
+function curvePath(ys: number[]): string {
+  return ys
+    .map((y, i) => `${i ? 'L' : 'M'}${((i * W) / (ys.length - 1)).toFixed(1)},${(BASE - y * PEAK).toFixed(1)}`)
+    .join('');
+}
+
+/** Smoothed distribution of solved scores with your position marked (unsolved runs sit at 0, off-curve). */
+export function ScoreCurve({ scores, dashed, mine }: CurveProps) {
   const id = useId();
-  const enough = crowd.length >= 2;
-  const ys = useMemo(() => densityCurve(enough ? [...crowd, mine] : []), [crowd, mine, enough]);
-  const pts = ys.map((y, i) => [(i * W) / (ys.length - 1), BASE - y * PEAK] as const);
-  const line = pts.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)},${y.toFixed(1)}`).join('');
+  const solved = useMemo(() => scores.filter((s) => s > 0), [scores]);
+  const enough = solved.length >= 2;
+  const ys = useMemo(() => densityCurve(enough ? solved : []), [solved, enough]);
+  const dashedLine = useMemo(() => (dashed ? curvePath(densityCurve(dashed.filter((s) => s > 0))) : null), [dashed]);
+  const line = curvePath(ys);
   const mx = (mine / 100) * W;
   const my = enough ? BASE - ys[Math.round(mine)] * PEAK : BASE;
 
@@ -46,6 +69,9 @@ export function ScoreCurve({ crowd, mine }: CurveProps) {
           <path d={line} fill="none" stroke={`url(#${id}-stroke)`} strokeWidth="3" strokeLinecap="round" />
         </>
       )}
+      {dashedLine && (
+        <path d={dashedLine} fill="none" stroke="currentColor" strokeOpacity="0.45" strokeWidth="1.5" strokeDasharray="4 4" />
+      )}
       <line x1={mx} x2={mx} y1={my} y2={BASE} stroke="currentColor" strokeDasharray="3 3" strokeOpacity="0.7" />
       <circle cx={mx} cy={my} r="6" fill="currentColor" />
       <circle cx={mx} cy={my} r="11" fill="none" stroke="currentColor" strokeOpacity="0.3" />
@@ -58,14 +84,88 @@ export function ScoreCurve({ crowd, mine }: CurveProps) {
   );
 }
 
-/** Sum of exact optimal segment lengths, else null. */
-function optimalPar(analysis: Analysis | null): number | null {
-  if (!analysis?.optimal.length || analysis.optimal.some((o) => o.d.min !== o.d.max)) return null;
-  return analysis.optimal.reduce((s, o) => s + o.d.max, 0);
+const FACTOR_LABEL: Record<ScoreFactor, string> = {
+  efficiency: 'efficiency',
+  accuracy: 'move accuracy',
+  speed: 'speed',
+};
+
+function factorDetail(key: ScoreFactor, game: Game, analysis: Analysis | null, par: number | null): string {
+  switch (key) {
+    case 'efficiency':
+      return par === null ? 'needs the shortest path (open the analysis)' : `${game.moves.length} click${game.moves.length === 1 ? '' : 's'} vs ${par} optimal`;
+    case 'accuracy':
+      return analysis ? `${analysis.accuracy}% of moves well chosen` : 'graded in the analysis';
+    case 'speed':
+      return `${formatDuration(game.activeMs)} active time`;
+  }
 }
 
-/** Your daily score, percentile and the crowd curve for a finished board game. */
-export function DailyScore({ game, analysis }: { game: Game; analysis: Analysis | null }) {
+/** Overall score with the factors that make it up and the page-search penalty. */
+export function GameScore({ game, analysis, par, breakdown }: { game: Game; analysis: Analysis | null; par: number | null; breakdown?: ScoreBreakdown }) {
+  const s = breakdown ?? scoreRun(runOfGame(game, analysis), par);
+  return (
+    <div className="game-score">
+      <div className="game-score-head">
+        <span className="game-score-value">{s.total}</span>
+        <span className="game-score-max">/100</span>
+        {s.provisional && (
+          <span className="pill game-score-pill" title="Some factors are only known after the analysis">
+            provisional
+          </span>
+        )}
+      </div>
+      {s.solved ? (
+        <ul className="game-score-parts">
+          {s.parts.map((p) => (
+            <li key={p.key} className={p.value === null ? 'pending' : undefined}>
+              <span className="game-score-label">{FACTOR_LABEL[p.key]}</span>
+              <span className="game-score-bar" aria-hidden>
+                <span style={{ width: `${Math.round((p.value ?? 0) * 100)}%` }} />
+              </span>
+              <span className="game-score-points">{p.value === null ? '—' : `+${Math.round(p.points)}`}</span>
+              <span className="game-score-detail">{factorDetail(p.key, game, analysis, par)}</span>
+            </li>
+          ))}
+          {s.findPages > 0 && (
+            <li className="game-score-penalty">
+              <span className="game-score-label">
+                <Icon name="search" size={13} /> page search
+              </span>
+              <span className="game-score-bar" aria-hidden>
+                <span style={{ width: `${Math.round(s.findPenalty * 100 / 0.3)}%` }} />
+              </span>
+              <span className="game-score-points">−{s.findPoints}</span>
+              <span className="game-score-detail">
+                used on {s.findPages} page{s.findPages === 1 ? '' : 's'} (−{Math.round(s.findPenalty * 100)}%)
+              </span>
+            </li>
+          )}
+        </ul>
+      ) : (
+        <p className="game-score-detail">Only solved runs score points.</p>
+      )}
+    </div>
+  );
+}
+
+function runOfResult(r: BoardResult) {
+  return {
+    status: r.status,
+    clicks: r.clicks,
+    timeMs: r.timeMs,
+    accuracy: r.accuracy,
+    findPages: r.flags.findPages,
+  };
+}
+
+/**
+ * Score for a game on a shared board (daily or seed): breakdown, your percentile and the
+ * distribution curve. Until enough real players have finished, the curve and percentile
+ * come from a predicted distribution for the puzzle; afterwards the prediction stays as a
+ * dashed line. Par is the optimal path when known, else the best solve on the board.
+ */
+export function BoardScore({ game, analysis }: { game: Game; analysis: Analysis | null }) {
   const [results, setResults] = useState<BoardResult[] | null>(firebaseConfigured ? null : []);
 
   useEffect(() => {
@@ -87,31 +187,56 @@ export function DailyScore({ game, analysis }: { game: Game; analysis: Analysis 
     ...(game.status === 'won' ? [game.moves.length] : []),
     ...others.filter((r) => r.status === 'won').map((r) => r.clicks),
   ];
-  const par = optimalPar(analysis) ?? (winnerClicks.length ? Math.min(...winnerClicks) : null);
-  const mine = dailyScore({ status: game.status, clicks: game.moves.length, timeMs: game.activeMs }, par);
-  const crowd = others.map((r) => dailyScore(r, par));
-  const beat = percentileOf(crowd, mine);
+  const par = parOf(analysis) ?? (winnerClicks.length ? Math.min(...winnerClicks) : null);
+  const mine = scoreRun(runOfGame(game, analysis), par);
+  const crowd = others.map((r) => scoreRun(runOfResult(r), par).total);
+
+  const dateKey = /^daily-(\d{4}-\d{2}-\d{2})$/.exec(game.boardId ?? '')?.[1];
+  const band: Difficulty = dateKey ? dailyPuzzle(dateKey).band : 'medium';
+  const predicted = useMemo(
+    () => predictedScores(par ?? DEFAULT_PAR[band], band, game.boardId ?? game.id),
+    [par, band, game.boardId, game.id],
+  );
+  const real = crowd.length >= MIN_REAL_PLAYERS;
+  const basis = real ? crowd : predicted;
+  const beat = percentileOf(basis, mine.total);
+  const dnf = basis.filter((s) => s === 0).length / Math.max(1, basis.length);
 
   return (
-    <div className="daily-score">
-      <div className="daily-score-head">
-        <span className="daily-score-value">{mine}</span>
-        <span className="daily-score-max">/100</span>
-        <span className="spacer" />
-        <span className="daily-score-rank">
-          {results === null
-            ? 'loading the crowd…'
-            : crowd.length
-              ? `better than ${Math.round(beat * 100)}% of ${crowd.length.toLocaleString()} player${crowd.length === 1 ? '' : 's'}`
-              : firebaseConfigured
-                ? 'you are the first today'
-                : 'crowd curve needs online play'}
+    <div className="board-score">
+      <GameScore game={game} analysis={analysis} par={par} breakdown={mine} />
+      <div className="board-score-rank">
+        <span className="board-score-pct">{ordinalPct(beat)}</span>
+        <span>
+          {real
+            ? `percentile · better than ${Math.round(beat * 100)}% of ${crowd.length.toLocaleString()} players`
+            : `predicted percentile · better than ~${Math.round(beat * 100)}% of players`}
         </span>
       </div>
-      <ScoreCurve crowd={crowd} mine={mine} />
-      {results !== null && crowd.length < 2 && (
-        <p className="daily-score-note">The curve fills in as more players finish today’s puzzle.</p>
-      )}
+      <ScoreCurve scores={basis} dashed={real ? predicted : undefined} mine={mine.total} />
+      <p className="game-score-detail">
+        {real
+          ? `Solid: ${crowd.length.toLocaleString()} real players · dashed: predicted · ${Math.round(dnf * 100)}% didn’t finish.`
+          : `Predicted from the puzzle’s difficulty (${band}, par ${par ?? `~${DEFAULT_PAR[band]}`}): ${Math.round(dnf * 100)}% expected not to finish. ${
+              results === null
+                ? 'Loading real players…'
+                : crowd.length
+                  ? `${crowd.length} real player${crowd.length === 1 ? '' : 's'} so far — the real curve takes over at ${MIN_REAL_PLAYERS}.`
+                  : firebaseConfigured
+                    ? 'The real curve takes over as players finish.'
+                    : 'Real curves need online play.'
+            }`}
+      </p>
     </div>
   );
+}
+
+/** Real players needed before the measured curve replaces the prediction. */
+const MIN_REAL_PLAYERS = 10;
+
+/** 0.734 → "73rd". */
+function ordinalPct(fraction: number): string {
+  const n = Math.min(99, Math.round(fraction * 100));
+  const suffix = n % 100 >= 11 && n % 100 <= 13 ? 'th' : (['th', 'st', 'nd', 'rd'][n % 10] ?? 'th');
+  return `${n}${suffix}`;
 }

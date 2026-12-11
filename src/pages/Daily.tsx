@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Icon } from '../components/Icon';
 import { Link, useNavigate } from 'react-router';
 import { CrowdPanel } from '../components/CrowdPanel';
-import { DailyScore } from '../components/ScoreCurve';
+import { BoardScore } from '../components/ScoreCurve';
 import { db } from '../lib/db';
 import { fetchMyDailySummaries, submitResult, updateResultAnalysis, type GameSummary } from '../lib/firebase/boards';
 import { firebaseConfigured } from '../lib/firebase/client';
@@ -233,7 +233,7 @@ export function Daily() {
           ) : (
             attempt.lostReason && <p className="muted">{attempt.lostReason}</p>
           )}
-          {attempt.status !== 'playing' && <DailyScore game={attempt} analysis={analysis} />}
+          {attempt.status !== 'playing' && <BoardScore game={attempt} analysis={analysis} />}
           <div className="row daily-result-stats">
             <div className="stat">
               <div className="value">{attempt.moves.length}</div>

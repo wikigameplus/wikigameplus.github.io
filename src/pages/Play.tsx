@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Icon, type IconName } from '../components/Icon';
-import { DailyScore } from '../components/ScoreCurve';
+import { BoardScore, GameScore } from '../components/ScoreCurve';
 import { Link, useBlocker, useLocation, useNavigate, useSearchParams } from 'react-router';
 import { ArticleView, measureLinks } from '../components/ArticleView';
 import { GameHud } from '../components/GameHud';
@@ -174,7 +174,8 @@ function Result({ onAgain }: { onAgain?: () => void }) {
           <div className="stat"><span className="value">{new Set(game.path).size}</span><span className="label">pages</span></div>
         </div>
         <p className="small muted">{game.path.join(' › ')}</p>
-        {game.boardId?.startsWith('daily-') && game.status !== 'playing' && <DailyScore game={game} analysis={null} />}
+        {game.status !== 'playing' &&
+          (game.boardId ? <BoardScore game={game} analysis={null} /> : <GameScore game={game} analysis={null} par={null} />)}
         <div className="row">
           <Link className="btn btn-light" to={`/analysis/${game.id}`}>
             <Icon name="chart" size={16} /> analyze this game

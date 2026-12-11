@@ -1,6 +1,7 @@
 import type { Analysis, Game, Grade } from '../types';
 import { formatDuration } from './format';
 import { CHALLENGES, encodePuzzle } from './rules';
+import { parOf, runOfGame, scoreRun } from './score';
 
 const GRADE_EMOJI: Record<Grade, string> = {
   best: '🟩',
@@ -58,6 +59,9 @@ export function shareText(game: Game, analysis: Analysis | null): string {
   const clicks = game.moves.length;
   const stats = [`${clicks} click${clicks === 1 ? '' : 's'}`, formatDuration(game.activeMs)];
   if (analysis) stats.push(`${Math.round(analysis.accuracy)}% accuracy`);
+  const score = scoreRun(runOfGame(game, analysis), parOf(analysis));
+  if (score.solved && !score.provisional) stats.push(`score ${score.total}/100`);
+  if (score.findPages) stats.push(`searched ${score.findPages} page${score.findPages === 1 ? '' : 's'}`);
 
   return [title(game), `${game.puzzle.start} → ${game.puzzle.target}`, ...rows, stats.join(' · '), shareUrl(game)].join(
     '\n',

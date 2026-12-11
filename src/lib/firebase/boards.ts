@@ -23,6 +23,8 @@ export interface ResultFlags {
   /** Tab was hidden at some point. */
   hidden: boolean;
   findUsed: boolean;
+  /** Pages on which page search was used (scored as a penalty). */
+  findPages: number;
   /** Find-in-page attempts while find was disabled. */
   findBlocked: number;
   /** Number of Back moves. */
@@ -88,6 +90,7 @@ function flagsOf(game: Game): ResultFlags {
   return {
     hidden: game.moves.some((m) => m.hidden),
     findUsed: game.moves.some((m) => m.findUsed),
+    findPages: game.moves.filter((m) => m.findUsed).length,
     findBlocked: game.moves.reduce((s, m) => s + m.findBlocked, 0),
     back: game.moves.filter((m) => m.viaBack).length,
   };
@@ -260,6 +263,7 @@ function parseResult(id: string, d: Record<string, unknown>): BoardResult | null
     flags: {
       hidden: f.hidden === true,
       findUsed: f.findUsed === true,
+      findPages: num(f.findPages) ?? (f.findUsed === true ? 1 : 0),
       findBlocked: num(f.findBlocked) ?? 0,
       back: num(f.back) ?? 0,
     },

@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { Icon, type IconName } from '../components/Icon';
-import { DailyScore } from '../components/ScoreCurve';
+import { BoardScore } from '../components/ScoreCurve';
 import { db } from '../lib/db';
 import { formatDuration } from '../lib/format';
+import { finalScore } from '../lib/score';
 import { dailyPuzzle, todayKey } from '../lib/puzzles';
 import { CHALLENGES, type Difficulty } from '../lib/rules';
 import { computeStreak } from '../lib/streaks';
@@ -42,7 +43,8 @@ interface ChallengeRecord {
 
 interface HomeData {
   games: Game[];
-  accuracy: Map<string, number>;
+  /** Final overall score per analysed game. */
+  scores: Map<string, number>;
   dailyAttempt: Game | null;
   dailyAnalysis: Analysis | null;
 }
@@ -167,7 +169,7 @@ function DailyHero({ data, now }: { data: HomeData | null; now: number }) {
         </div>
         {attempt && attempt.status !== 'playing' && (
           <div className="daily-hero-score">
-            <DailyScore game={attempt} analysis={data?.dailyAnalysis ?? null} />
+            <BoardScore game={attempt} analysis={data?.dailyAnalysis ?? null} />
           </div>
         )}
       </div>
@@ -195,13 +197,18 @@ export function Home() {
     (async () => {
       const games = await db.games.orderBy('startedAt').reverse().toArray();
       const analyses = await db.analyses.toArray();
-      const accuracy = new Map(analyses.map((a) => [a.gameId, a.accuracy]));
+      const byId = new Map(analyses.map((a) => [a.gameId, a]));
+      const scores = new Map<string, number>();
+      for (const g of games) {
+        const s = finalScore(g, byId.get(g.id) ?? null);
+        if (s !== null) scores.set(g.id, s);
+      }
       const dailyAttempt = games.filter((g) => g.boardId === boardId).sort((a, b) => a.startedAt - b.startedAt)[0] ?? null;
       const dailyAnalysis = dailyAttempt ? (analyses.find((a) => a.gameId === dailyAttempt.id) ?? null) : null;
-      if (live) setData({ games, accuracy, dailyAttempt, dailyAnalysis });
+      if (live) setData({ games, scores, dailyAttempt, dailyAnalysis });
     })().catch((e: unknown) => {
       console.error('Loading local history failed', e);
-      if (live) setData({ games: [], accuracy: new Map(), dailyAttempt: null, dailyAnalysis: null });
+      if (live) setData({ games: [], scores: new Map(), dailyAttempt: null, dailyAnalysis: null });
     });
     return () => {
       live = false;
@@ -211,7 +218,7 @@ export function Home() {
   const records = useMemo(() => challengeRecords(data?.games ?? []), [data]);
   const finished = (data?.games ?? []).filter((g) => g.status !== 'playing');
   const wins = finished.filter((g) => g.status === 'won').length;
-  const accs = finished.map((g) => data?.accuracy.get(g.id)).filter((a): a is number => a !== undefined);
+  const scored = finished.map((g) => data?.scores.get(g.id)).filter((s): s is number => s !== undefined);
   const recent = finished.slice(0, 5);
 
   return (
@@ -277,8 +284,8 @@ export function Home() {
               <span className="label">solved</span>
             </div>
             <div className="stat">
-              <span className="value">{accs.length ? Math.round(accs.reduce((a, b) => a + b, 0) / accs.length) : '–'}</span>
-              <span className="label">avg accuracy</span>
+              <span className="value">{scored.length ? Math.round(scored.reduce((a, b) => a + b, 0) / scored.length) : '–'}</span>
+              <span className="label">avg score</span>
             </div>
           </div>
           <span className="spacer" />
@@ -349,7 +356,7 @@ export function Home() {
                   <StatusPill game={g} />
                   <span className="small">{g.moves.length} clicks</span>
                   <span className="small">{formatDuration(g.activeMs)}</span>
-                  <span className="small recent-acc">{data.accuracy.has(g.id) ? `${data.accuracy.get(g.id)}%` : '—'}</span>
+                  <span className="small recent-acc" title="Overall score">{data.scores.get(g.id) ?? '—'}</span>
                 </Link>
               </li>
             ))}
