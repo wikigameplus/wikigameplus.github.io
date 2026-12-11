@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { densityCurve, findPenalty, percentileOf, predictedScores, scoreRun, type RunInput } from './score';
+import { bellPercentile, blendBell, findPenalty, predictedBell, predictedScores, scoreRun, type BellCurve, type RunInput } from './score';
 
 const run = (over: Partial<RunInput> = {}): RunInput => ({
   status: 'won',
@@ -43,28 +43,6 @@ describe('scoreRun', () => {
   });
 });
 
-describe('densityCurve', () => {
-  it('is flat zero without data and peaks at 1 near the mode', () => {
-    expect(densityCurve([]).every((y) => y === 0)).toBe(true);
-    const ys = densityCurve([60, 62, 64, 90]);
-    expect(Math.max(...ys)).toBe(1);
-    expect(ys.indexOf(1)).toBeGreaterThan(55);
-    expect(ys.indexOf(1)).toBeLessThan(68);
-  });
-
-  it('stays smooth for identical scores', () => {
-    const ys = densityCurve([50, 50, 50]);
-    expect(ys[50]).toBe(1);
-    expect(ys[40]).toBeGreaterThan(0);
-  });
-});
-
-describe('percentileOf', () => {
-  it('counts strictly lower scores', () => {
-    expect(percentileOf([10, 20, 30, 40], 30)).toBe(0.5);
-    expect(percentileOf([], 30)).toBe(0);
-  });
-});
 
 describe('predictedScores', () => {
   it('is deterministic per board and harder bands score lower with more non-finishers', () => {
@@ -78,5 +56,33 @@ describe('predictedScores', () => {
     expect(dnf(easy)).toBeLessThan(0.15);
     expect(dnf(hard)).toBeGreaterThan(0.3);
     expect(Math.max(...easy)).toBeLessThanOrEqual(100);
+  });
+});
+
+describe('bell curve', () => {
+  const prior: BellCurve = { mean: 60, sd: 15, dnf: 0.2, players: 0 };
+
+  it('barely moves for a few players and follows many', () => {
+    const few = blendBell(prior, [95, 97, 99]);
+    expect(few.mean).toBeGreaterThan(60);
+    expect(few.mean).toBeLessThan(65);
+    const many = blendBell(prior, Array.from({ length: 600 }, (_, i) => 90 + (i % 5)));
+    expect(many.mean).toBeGreaterThan(88);
+    expect(many.players).toBe(600);
+    expect(blendBell(prior, [])).toEqual(prior);
+  });
+
+  it('counts non-finishers below every solve', () => {
+    expect(bellPercentile(prior, 0)).toBe(0);
+    expect(bellPercentile(prior, 60)).toBeCloseTo(0.2 + 0.8 * 0.5, 2);
+    expect(bellPercentile(prior, 100)).toBeGreaterThan(0.95);
+  });
+
+  it('predicts a plausible bell per band', () => {
+    const easy = predictedBell(3, 'easy', 'x');
+    const hard = predictedBell(5, 'hard', 'x');
+    expect(easy.mean).toBeGreaterThan(hard.mean);
+    expect(hard.dnf).toBeGreaterThan(easy.dnf);
+    expect(easy.sd).toBeGreaterThan(3);
   });
 });

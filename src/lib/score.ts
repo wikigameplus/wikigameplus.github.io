@@ -117,12 +117,6 @@ export function finalScore(game: Game, analysis: Analysis | null): number | null
   return s.provisional ? null : s.total;
 }
 
-/** Share of `scores` strictly below `mine` (0..1). */
-export function percentileOf(scores: number[], mine: number): number {
-  if (!scores.length) return 0;
-  return scores.filter((s) => s < mine).length / scores.length;
-}
-
 const PLAYER_MODEL: Record<Difficulty, { solveRate: number; extraClicks: number; secPerClick: number }> = {
   easy: { solveRate: 0.9, extraClicks: 1.6, secPerClick: 13 },
   medium: { solveRate: 0.78, extraClicks: 2.6, secPerClick: 17 },
@@ -158,22 +152,70 @@ export function predictedScores(par: number, band: Difficulty, seed: string, n =
   return out;
 }
 
+/** One bell curve over solved scores plus the share of players who didn't finish. */
+export interface BellCurve {
+  mean: number;
+  sd: number;
+  /** Share of runs that did not finish (0..1). */
+  dnf: number;
+  /** Real players folded into the curve. */
+  players: number;
+}
+
+/** Real players needed before they weigh as much as the prediction. */
+export const PRIOR_WEIGHT = 30;
+
+function bellOf(scores: number[]): Omit<BellCurve, 'players'> {
+  const solved = scores.filter((s) => s > 0);
+  const mean = solved.length ? solved.reduce((a, b) => a + b, 0) / solved.length : 50;
+  const variance = solved.length ? solved.reduce((a, b) => a + (b - mean) ** 2, 0) / solved.length : 400;
+  return { mean, sd: Math.sqrt(variance), dnf: scores.length ? 1 - solved.length / scores.length : 0 };
+}
+
+/** Bell curve predicted for a puzzle from its difficulty band and par. */
+export function predictedBell(par: number, band: Difficulty, seed: string): BellCurve {
+  return { ...bellOf(predictedScores(par, band, seed)), players: 0 };
+}
+
 /**
- * Gaussian kernel density of `scores` sampled at 0..100 (101 points), normalized so the
- * peak is 1. Bandwidth: Silverman's rule, at least 4 points so small boards stay smooth.
+ * Moves the predicted curve toward real results. The prediction counts as PRIOR_WEIGHT
+ * players, so a handful of early finishers can only nudge it; with many players the
+ * real distribution dominates.
  */
-export function densityCurve(scores: number[], samples = 101): number[] {
-  if (!scores.length) return new Array<number>(samples).fill(0);
-  const n = scores.length;
-  const mean = scores.reduce((a, b) => a + b, 0) / n;
-  const sd = Math.sqrt(scores.reduce((a, b) => a + (b - mean) ** 2, 0) / n);
-  const h = Math.max(4, 1.06 * (sd || 10) * n ** -0.2);
-  const ys = Array.from({ length: samples }, (_, i) => {
-    const x = (100 * i) / (samples - 1);
-    let sum = 0;
-    for (const s of scores) sum += Math.exp(-0.5 * ((x - s) / h) ** 2);
-    return sum;
-  });
-  const peak = Math.max(...ys);
-  return ys.map((y) => (peak > 0 ? y / peak : 0));
+export function blendBell(prior: BellCurve, real: number[]): BellCurve {
+  if (!real.length) return prior;
+  const r = bellOf(real);
+  const solvedReal = real.filter((s) => s > 0).length;
+  const k = PRIOR_WEIGHT;
+  const w = solvedReal / (solvedReal + k);
+  const mean = prior.mean + w * (r.mean - prior.mean);
+  // Pooled variance (each side around the blended mean), floored so the bell never collapses.
+  const variance =
+    (1 - w) * (prior.sd ** 2 + (prior.mean - mean) ** 2) + w * (r.sd ** 2 + (r.mean - mean) ** 2);
+  const wd = real.length / (real.length + k);
+  return {
+    mean,
+    sd: Math.max(4, Math.sqrt(variance)),
+    dnf: prior.dnf + wd * (r.dnf - prior.dnf),
+    players: real.length,
+  };
+}
+
+function normalCdf(z: number): number {
+  // Abramowitz–Stegun 7.1.26 approximation of erf.
+  const t = 1 / (1 + (0.3275911 * Math.abs(z)) / Math.SQRT2);
+  const poly = t * (0.254829592 + t * (-0.284496736 + t * (1.421413741 + t * (-1.453152027 + t * 1.061405429))));
+  const erf = 1 - poly * Math.exp(-(z * z) / 2);
+  return z >= 0 ? (1 + erf) / 2 : (1 - erf) / 2;
+}
+
+/** Share of players expected to score below `mine`: everyone who didn't finish, plus the bell below you. */
+export function bellPercentile(c: BellCurve, mine: number): number {
+  if (mine <= 0) return 0;
+  return c.dnf + (1 - c.dnf) * normalCdf((mine - c.mean) / Math.max(1, c.sd));
+}
+
+/** Bell height (0..1) at score x. */
+export function bellHeight(c: BellCurve, x: number): number {
+  return Math.exp(-0.5 * ((x - c.mean) / Math.max(1, c.sd)) ** 2);
 }
