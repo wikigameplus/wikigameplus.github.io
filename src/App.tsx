@@ -33,6 +33,7 @@ function Layout() {
       <footer className="footer">
         <span>© {new Date().getFullYear()} wikigame+</span>
         <span className="spacer" />
+        <Link to="/multiplayer">multiplayer</Link>
         <Link to="/custom">custom puzzle</Link>
         <Link to="/history">history</Link>
         <a href="https://en.wikipedia.org/wiki/Wikiracing" target="_blank" rel="noreferrer">
@@ -56,6 +57,8 @@ const router = createBrowserRouter([
       { path: '/custom', element: <Custom /> },
       { path: '/history', element: <History /> },
       { path: '/analysis/:gameId', lazy: async () => ({ Component: (await import('./pages/Analysis')).AnalysisPage }) },
+      { path: '/multiplayer', lazy: async () => ({ Component: (await import('./pages/Multiplayer')).Multiplayer }) },
+      { path: '/room/:code', lazy: async () => ({ Component: (await import('./pages/Room')).Room }) },
       { path: '/account', lazy: async () => ({ Component: (await import('./pages/Account')).Account }) },
       { path: '*', element: <Home /> },
     ],

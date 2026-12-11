@@ -1,6 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Icon, type IconName } from '../components/Icon';
+import { RaceBar, RaceStandings } from '../components/RaceStandings';
+import '../styles/multiplayer.css';
 import { BoardScore, GameScore } from '../components/ScoreCurve';
+import { runOfGame, scoreRun } from '../lib/score';
+import { useRoom } from '../store/room';
 import { Link, useBlocker, useLocation, useNavigate, useSearchParams } from 'react-router';
 import { ArticleView, measureLinks } from '../components/ArticleView';
 import { GameHud } from '../components/GameHud';
@@ -174,10 +178,19 @@ function Result({ onAgain }: { onAgain?: () => void }) {
           <div className="stat"><span className="value">{new Set(game.path).size}</span><span className="label">pages</span></div>
         </div>
         <p className="small muted">{game.path.join(' › ')}</p>
-        {game.status !== 'playing' &&
-          (game.boardId ? <BoardScore game={game} analysis={null} /> : <GameScore game={game} analysis={null} par={null} />)}
+        {game.roomId && game.round ? (
+          <RaceResult roomId={game.roomId} round={game.round} />
+        ) : (
+          game.status !== 'playing' &&
+          (game.boardId ? <BoardScore game={game} analysis={null} /> : <GameScore game={game} analysis={null} par={null} />)
+        )}
         <div className="row">
-          <Link className="btn btn-light" to={`/analysis/${game.id}`}>
+          {game.roomId && (
+            <Link className="btn btn-light" to={`/room/${game.roomId}`}>
+              <Icon name="arrow-left" size={16} /> back to the room
+            </Link>
+          )}
+          <Link className={game.roomId ? 'btn btn-ghost-light' : 'btn btn-light'} to={`/analysis/${game.id}`}>
             <Icon name="chart" size={16} /> analyze this game
           </Link>
           {onAgain && (
@@ -192,6 +205,44 @@ function Result({ onAgain }: { onAgain?: () => void }) {
       </div>
     </div>
   );
+}
+
+/** Live standings of the round this game belongs to. */
+function RaceResult({ roomId, round }: { roomId: string; round: number }) {
+  const racers = useRoom((s) => s.racers);
+  const code = useRoom((s) => s.code);
+  if (code !== roomId) return <p className="muted small">You are no longer connected to room {roomId}.</p>;
+  return (
+    <div className="stack">
+      <h3 className="race-result-title">round {round}</h3>
+      <RaceStandings racers={racers} round={round} />
+    </div>
+  );
+}
+
+/** Mirrors this player's race progress into the room so opponents see it live. */
+function useRaceSync() {
+  const game = useGame((s) => s.game);
+  const updateSelf = useRoom((s) => s.updateSelf);
+  const roomCode = useRoom((s) => s.code);
+  // `game` changes identity only on clicks and when the run ends, so this publishes exactly then.
+  useEffect(() => {
+    if (!game?.roomId || game.roomId !== roomCode || !game.round) return;
+    updateSelf({
+      round: game.round,
+      status: game.status,
+      clicks: game.moves.length,
+      timeMs: Math.round(game.activeMs),
+      current: game.path[game.path.length - 1] ?? null,
+      score: game.status === 'playing' ? null : scoreRun(runOfGame(game, null), null).total,
+    });
+  }, [game, roomCode, updateSelf]);
+}
+
+function LiveRaceBar({ roomId, round }: { roomId: string; round: number }) {
+  const racers = useRoom((s) => s.racers);
+  const code = useRoom((s) => s.code);
+  return code === roomId ? <RaceBar racers={racers} round={round} /> : null;
 }
 
 export function Play() {
@@ -215,6 +266,13 @@ export function Play() {
       store().reset();
     };
   }, [store]);
+
+  useRaceSync();
+
+  // Races start straight away: the room already ran the countdown.
+  useEffect(() => {
+    if (setup?.meta.mode === 'race' && !store().game && !store().loading) void store().start(setup.puzzle, setup.meta);
+  }, [setup, store]);
 
   // Daily: one attempt only (a resumed attempt is that attempt).
   useEffect(() => {
@@ -312,12 +370,20 @@ export function Play() {
     );
   }
   if (!game || !page) {
+    if (setup.meta.mode === 'race') {
+      return (
+        <div className="page-narrow row">
+          {gameError ? <p className="error">{gameError}</p> : <><span className="spinner" /> Loading the start article…</>}
+        </div>
+      );
+    }
     return <Intro setup={setup} onStart={() => store().start(setup.puzzle, setup.meta)} onReroll={regenerable ? regenerate : undefined} />;
   }
 
   return (
     <div className="play">
       <GameHud targetSummary={targetSummary} onBack={onBack} onGiveUp={onGiveUp} />
+      {game.roomId && game.round ? <LiveRaceBar roomId={game.roomId} round={game.round} /> : null}
       {(notice || gameError) && (
         <div className={`play-notice ${gameError ? 'error' : ''}`} onClick={() => store().setNotice(null)}>
           {gameError ?? notice}

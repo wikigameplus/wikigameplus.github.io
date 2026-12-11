@@ -124,7 +124,8 @@ Plan: ship Tier A behind the interface, then build Tier B (M6) and switch daily/
 - **Firestore**:
   - `boards/{boardId}/results/{uid}` — one immutable result per user per board. `boardId` = `daily-YYYY-MM-DD` or `seed-<hash>` for shared custom puzzles.
   - `users/{uid}` profile and `users/{uid}/games/{gameId}` synced history.
-  - `races/{raceId}` (+ `players` subcollection) for live multiplayer (M9).
+  - `rooms/{code}` — listing of public multiplayer rooms only (name, kind, players, heartbeat). The rooms themselves run peer-to-peer.
+- **Multiplayer (Trystero, WebRTC over public Nostr relays)**: each room is a P2P mesh joined with its 6-character code (also the encryption password). A host-written shared room state (phase, round, puzzle seed) plus one self-written state per player (status, clicks, current page, time, score) drive the lobby, countdown, live opponent bar and standings. The earliest-joined online player takes over if the host leaves. Private rooms never touch Firestore.
 - **No Cloud Functions** (they need the paid Blaze plan). Consequences:
   - Daily puzzle is generated deterministically from the date (seeded RNG over a bundled pool of well-known articles, weekday difficulty bands), so every client computes the same pair with no server.
   - Path validation runs client-side (every hop is checked against the recorded outlinks of the previous page); security rules enforce auth, one write per user per board, immutability, and field shapes. Flags (tab hidden, find used) are stored with the result. Cheating is not prevented, only made visible.
@@ -149,7 +150,7 @@ Plan: ship Tier A behind the interface, then build Tier B (M6) and switch daily/
 | M6 | Graph service (Tier B) | Dump pipeline, exact distances, difficulty model, switch ranked analysis over |
 | M7 | Profile | Rating, trends, topic strengths, habits, records |
 | M8 | Polish | Mobile layout, Time Attack / Mystery / Category modes |
-| M9 | Live races | Lobby with invite code, synced start, live opponent progress, post-race joint analysis |
+| M9 | Live races (done) | 1v1 duels (quick match / invite) and room races up to 10, public or private, countdown start, live opponent progress, round standings by each player's own active time |
 
 ## 6. Risks
 - **Wikipedia API etiquette / rate limits** — caching, batching, `Api-User-Agent`; Tier B removes most of the analysis traffic.
@@ -157,10 +158,11 @@ Plan: ship Tier A behind the interface, then build Tier B (M6) and switch daily/
 - **Article drift** — puzzles can break when links are removed; the daily generator re-validates on the day.
 - **Cheating** in ranked/daily can't be prevented without a server — client path validation plus flags, no hard guarantees.
 - **Tier B cost** — RAM and a monthly rebuild; English-only at first.
+- **P2P reachability** — rooms use STUN only (no free TURN relay), so a few strict corporate/mobile NATs can't connect; the room page reports relay/peer failures.
 
 ## 7. Decisions
 1. Backend: Firebase Auth + Firestore (free Spark plan); hosting on GitHub Pages (`wikigameplus.github.io`, deployed by GitHub Actions).
 2. Tier B graph service: yes, on a free host (Hugging Face Space), M6.
 3. Accounts: yes — anonymous first, Google upgrade.
 4. Languages: English only for now.
-5. Multiplayer live races: yes — M9, on Firestore realtime listeners.
+5. Multiplayer: yes — Trystero P2P rooms, Firestore only for the public room directory.

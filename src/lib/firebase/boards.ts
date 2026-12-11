@@ -223,7 +223,7 @@ function strList(v: unknown): string[] {
 }
 
 const STATUSES: readonly string[] = ['won', 'lost', 'abandoned'] satisfies ResultStatus[];
-const MODES: readonly string[] = ['standard', 'daily', 'challenge', 'custom'] satisfies GameMode[];
+const MODES: readonly string[] = ['standard', 'daily', 'challenge', 'custom', 'race'] satisfies GameMode[];
 
 function statusOf(v: unknown): ResultStatus | null {
   return typeof v === 'string' && STATUSES.includes(v) ? (v as ResultStatus) : null;

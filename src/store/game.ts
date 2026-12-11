@@ -10,6 +10,8 @@ export interface GameMeta {
   mode: GameMode;
   challengeId?: string;
   boardId?: string;
+  roomId?: string;
+  round?: number;
 }
 
 /** Telemetry for the page currently on screen. */

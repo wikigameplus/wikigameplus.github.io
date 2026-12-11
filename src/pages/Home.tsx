@@ -10,6 +10,7 @@ import { CHALLENGES, type Difficulty } from '../lib/rules';
 import { computeStreak } from '../lib/streaks';
 import { getSummaries, type Summary } from '../lib/wiki/api';
 import type { GameMeta } from '../store/game';
+import { useRoom } from '../store/room';
 import type { Analysis, Game } from '../types';
 import { modeLabel, StatusPill } from './History';
 import '../styles/home.css';
@@ -216,6 +217,7 @@ export function Home() {
   }, [boardId]);
 
   const records = useMemo(() => challengeRecords(data?.games ?? []), [data]);
+  const roomCode = useRoom((s) => s.code);
   const finished = (data?.games ?? []).filter((g) => g.status !== 'playing');
   const wins = finished.filter((g) => g.status === 'won').length;
   const scored = finished.map((g) => data?.scores.get(g.id)).filter((s): s is number => s !== undefined);
@@ -254,6 +256,23 @@ export function Home() {
           <span className="spacer" />
           <Link className="btn btn-light" to={`/play?mode=standard&difficulty=${difficulty}`}>
             <Icon name="play" size={14} /> play {difficulty}
+          </Link>
+        </article>
+
+        <article className="card-dark game-tile">
+          <div className="game-tile-head">
+            <Tile icon="user" tint="var(--t-pink)" size="lg" />
+            <h2>multiplayer</h2>
+          </div>
+          <p className="muted">1v1 duels and room races, live. Host a public room or invite friends with a private code.</p>
+          {roomCode && (
+            <p className="small">
+              You’re in room <strong>{roomCode}</strong>.
+            </p>
+          )}
+          <span className="spacer" />
+          <Link className="btn btn-light" to={roomCode ? `/room/${roomCode}` : '/multiplayer'}>
+            <Icon name="flag" size={14} /> {roomCode ? 'back to your room' : 'find a race'}
           </Link>
         </article>
 

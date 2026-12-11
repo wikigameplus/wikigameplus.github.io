@@ -15,7 +15,7 @@ service cloud.firestore {
     }
 
     function isMode(v) {
-      return v in ['standard', 'daily', 'challenge', 'custom'];
+      return v in ['standard', 'daily', 'challenge', 'custom', 'race'];
     }
 
     function isStatus(v) {
@@ -114,6 +114,29 @@ service cloud.firestore {
             && (d.endedAt == null || d.endedAt is number)
             && isPath(d.path);
         }
+      }
+    }
+
+    // Public multiplayer room listings (rooms themselves run peer-to-peer).
+    match /rooms/{code} {
+      allow read: if true;
+      allow create, update: if request.auth != null
+        && code.matches('^[A-Z2-9]{6}$')
+        && validListing(request.resource.data, code);
+      allow delete: if request.auth != null && resource.data.hostUid == request.auth.uid;
+
+      function validListing(d, code) {
+        return d.keys().hasOnly(['code', 'name', 'kind', 'phase', 'players', 'maxPlayers', 'hostName', 'hostUid', 'updatedAt'])
+          && d.keys().hasAll(['code', 'name', 'kind', 'phase', 'players', 'maxPlayers', 'hostName', 'hostUid', 'updatedAt'])
+          && d.code == code
+          && d.hostUid == request.auth.uid
+          && d.name is string && d.name.size() > 0 && d.name.size() <= 60
+          && d.kind in ['1v1', 'race']
+          && d.phase in ['lobby', 'racing']
+          && d.maxPlayers is int && d.maxPlayers >= 2 && d.maxPlayers <= 10
+          && d.players is int && d.players >= 0 && d.players <= d.maxPlayers
+          && d.hostName is string && d.hostName.size() > 0 && d.hostName.size() <= 40
+          && d.updatedAt == request.time;
       }
     }
 

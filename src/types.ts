@@ -81,7 +81,7 @@ export interface Puzzle {
   rules: Ruleset;
 }
 
-export type GameMode = 'standard' | 'daily' | 'challenge' | 'custom';
+export type GameMode = 'standard' | 'daily' | 'challenge' | 'custom' | 'race';
 export type GameStatus = 'playing' | 'won' | 'lost' | 'abandoned';
 
 export interface Move {
@@ -118,6 +118,9 @@ export interface Game {
   challengeId?: string;
   /** Leaderboard id: `daily-YYYY-MM-DD` or `seed-<hash>`. */
   boardId?: string;
+  /** Multiplayer room code and round this game was raced in. */
+  roomId?: string;
+  round?: number;
   puzzle: Puzzle;
   startedAt: number;
   endedAt: number | null;

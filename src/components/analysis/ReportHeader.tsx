@@ -24,6 +24,8 @@ function modeLabel(game: Game): string {
       return game.boardId ? 'Custom (shared seed)' : 'Custom';
     case 'standard':
       return 'Standard';
+    case 'race':
+      return game.roomId ? `Multiplayer · room ${game.roomId}` : 'Multiplayer';
   }
 }
 

@@ -13,6 +13,7 @@ const MODE_LABEL: Record<GameMode, string> = {
   daily: 'Daily',
   challenge: 'Challenge',
   custom: 'Custom',
+  race: 'Multiplayer',
 };
 
 const STATUS_LABEL: Record<GameStatus, string> = {

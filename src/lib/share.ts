@@ -26,6 +26,8 @@ function title(game: Game): string {
     }
     case 'custom':
       return 'WikiGame+ Custom';
+    case 'race':
+      return 'WikiGame+ Multiplayer race';
     default:
       return 'WikiGame+';
   }
